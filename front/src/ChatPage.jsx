@@ -2776,13 +2776,13 @@ export default function ChatPage({ onOpenRandom }) {
         background: PAGE_BG,
         fontFamily: "'Nunito', sans-serif",
         padding: isDesktop ? 24 : 0,
-        paddingTop: isPhone ? "calc(46px + env(safe-area-inset-top))" : (isDesktop ? 24 : 0),
+        paddingTop: isPhone ? "calc(46px + env(safe-area-inset-top))" : (isDesktop ? 52 : 0),
       }}>
         {isDesktop ? (
           <div style={{
             ...cardStyle,
             width: "min(1200px, 100%)",
-            height: "min(860px, calc(100dvh - 48px))",
+            height: "min(860px, calc(100dvh - 76px))",
             flexDirection: "row",
           }}>
             <aside style={{

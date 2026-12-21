@@ -509,7 +509,7 @@ export default function RandomPage({ onOpenAccount }) {
     display: "flex",
     flexDirection: "column",
     width: isPhone ? "100%" : (isDesktop ? "min(760px, 100%)" : 380),
-    height: isPhone ? "calc(100dvh - 46px - env(safe-area-inset-top))" : (isDesktop ? "min(860px, calc(100dvh - 48px))" : 620),
+    height: isPhone ? "calc(100dvh - 46px - env(safe-area-inset-top))" : (isDesktop ? "min(860px, calc(100dvh - 76px))" : 620),
   };
 
   useEffect(() => {
@@ -994,7 +994,7 @@ export default function RandomPage({ onOpenAccount }) {
         background: PAGE_BG,
         fontFamily: "'Nunito', sans-serif",
         padding: isDesktop ? 24 : 0,
-        paddingTop: isPhone ? "calc(46px + env(safe-area-inset-top))" : (isDesktop ? 24 : 0),
+        paddingTop: isPhone ? "calc(46px + env(safe-area-inset-top))" : (isDesktop ? 52 : 0),
       }}>
         <div style={card}>
           {phase === "form" || phase === "searching" ? brandHeader : null}

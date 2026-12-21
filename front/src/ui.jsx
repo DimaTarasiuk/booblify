@@ -54,6 +54,7 @@ export function NeuField({ type = "text", value, onChange, placeholder, onKey, o
       transition: "box-shadow 180ms ease, border-color 180ms ease",
     }}>
       <input
+        className="neu-field-input"
         type={isPassword && visible ? "text" : type}
         value={value}
         onChange={onChange}

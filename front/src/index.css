@@ -134,6 +134,8 @@ body,
   top: max(14px, env(safe-area-inset-top));
   right: max(14px, env(safe-area-inset-right));
   z-index: 40;
+  display: flex;
+  line-height: 0;
 }
 
 .theme-switch {
@@ -248,4 +250,25 @@ html[data-theme="dark"] .theme-switch-moon {
   .theme-switch-knob {
     transition: none;
   }
+}
+
+.neu-field-input {
+  background-color: transparent;
+  transition: background-color 99999s ease-out, color 99999s ease-out;
+}
+
+.neu-field-input:-webkit-autofill,
+.neu-field-input:-webkit-autofill:hover,
+.neu-field-input:-webkit-autofill:focus,
+.neu-field-input:-webkit-autofill:active,
+.neu-field-input:autofill,
+.neu-field-input:autofill:hover,
+.neu-field-input:autofill:focus {
+  -webkit-text-fill-color: var(--text);
+  caret-color: var(--text);
+  background-color: transparent;
+  background-image: none;
+  -webkit-box-shadow: none;
+  box-shadow: none;
+  transition: background-color 99999s ease-out, color 99999s ease-out;
 }
