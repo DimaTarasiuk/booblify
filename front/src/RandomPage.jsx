@@ -68,12 +68,12 @@ const EMPTY_FORM = { gender: "", age_band: "", seek_gender: "", seek_age_min: "1
 
 const MY_GENDER_OPTIONS = [
   { value: "male", label: "Чоловік", icon: "male" },
-  { value: "female", label: "Жінка", icon: "female" },
+  { value: "female", label: "Дівчинка", icon: "female" },
 ];
 
 const SEEK_GENDER_OPTIONS = [
   { value: "male", label: "Чоловіка" },
-  { value: "female", label: "Жінку" },
+  { value: "female", label: "Дівчинку" },
   { value: "any", label: "Будь-кого" },
 ];
 
@@ -193,6 +193,7 @@ function Chips({ options, value, onChange }) {
       {options.map((opt) => {
         const active = value === opt.value;
         const look = choiceStyle(active);
+        const pink = isNewDesign() && active && (opt.label === "Дівчинка" || opt.label === "Дівчинку");
         return (
           <button
             key={opt.value}
@@ -213,6 +214,12 @@ function Chips({ options, value, onChange }) {
               justifyContent: "center",
               gap: 6,
               ...look,
+              ...(pink ? {
+                background: "rgba(229, 69, 195, 0.95)",
+                border: "1px solid transparent",
+                boxShadow: "0 7px 16px rgba(229, 69, 195, 0.32)",
+                color: "#ffffff",
+              } : {}),
             }}
           >
             {isNewDesign() && opt.icon && <GenderIcon kind={opt.icon} />}

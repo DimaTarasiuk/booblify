@@ -312,7 +312,7 @@ function ProfileCard({ onClose, onSaved }) {
     <div style={{
       position: "absolute",
       inset: 0,
-      background: isNewDesign() ? PAGE_BG : NEU_BG,
+      background: NEU_BG,
       display: "flex",
       flexDirection: "column",
       zIndex: 20,
@@ -330,6 +330,7 @@ function ProfileCard({ onClose, onSaved }) {
             boxShadow: neu(false, 4, 8),
             cursor: "pointer",
             fontSize: 18, fontWeight: 800, color: ACCENT,
+            flexShrink: 0,
           }}
         >←</button>
         <div>
@@ -771,10 +772,16 @@ function AuthScreen({ onAuth, notice = "", onOpenRandom }) {
                         justifyContent: "center",
                         gap: 6,
                         ...choiceStyle(active, opt.value === "female" && !isNewDesign() ? "rgba(236, 42, 131, 0.7)" : ACCENT),
+                        ...(isNewDesign() && active && opt.value === "female" ? {
+                          background: "rgba(229, 69, 195, 0.95)",
+                          border: "1px solid transparent",
+                          boxShadow: "0 7px 16px rgba(229, 69, 195, 0.32)",
+                          color: "#ffffff",
+                        } : {}),
                       }}
                     >
                       {isNewDesign() && <GenderIcon kind={opt.value} />}
-                      {isNewDesign() ? (opt.value === "male" ? "Чоловік" : "Жінка") : opt.label}
+                      {isNewDesign() ? (opt.value === "male" ? "Чоловік" : "Дівчинка") : opt.label}
                     </button>
                   );
                 })}
@@ -809,7 +816,13 @@ function AuthScreen({ onAuth, notice = "", onOpenRandom }) {
             fontFamily: "'Nunito', sans-serif",
             fontSize: 16, fontWeight: 800,
             letterSpacing: 0.2,
-            ...primaryFill(isRegister && gender === "female" && !isNewDesign() ? "rgba(229, 69, 195, 0.79)" : ACCENT),
+            ...(isRegister && gender === "female" && isNewDesign()
+              ? {
+                  background: "rgba(229, 69, 195, 0.95)",
+                  color: "#ffffff",
+                  boxShadow: "0 10px 24px rgba(229, 69, 195, 0.32), 0 4px 8px rgba(229, 69, 195, 0.18)",
+                }
+              : primaryFill(isRegister && gender === "female" && !isNewDesign() ? "rgba(229, 69, 195, 0.79)" : ACCENT)),
             opacity: loading ? 0.7 : 1,
           }}
         >
