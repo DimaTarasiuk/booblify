@@ -254,7 +254,7 @@ html[data-theme="dark"] .theme-switch-moon {
 
 .neu-field-input {
   background-color: transparent;
-  transition: background-color 99999s ease-out, color 99999s ease-out;
+  transition: background-color 99999s ease-out;
 }
 
 .neu-field-input:-webkit-autofill,
@@ -270,5 +270,5 @@ html[data-theme="dark"] .theme-switch-moon {
   background-image: none;
   -webkit-box-shadow: none;
   box-shadow: none;
-  transition: background-color 99999s ease-out, color 99999s ease-out;
+  transition: background-color 99999s ease-out;
 }
