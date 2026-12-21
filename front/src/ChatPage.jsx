@@ -34,8 +34,21 @@ import {
   PHONE_QUERY,
   useMediaQuery,
   canEditMessage,
+  TEXT,
+  TEXT_MUTED,
+  TEXT_SECONDARY,
+  ACCENT,
+  ACCENT_PINK,
+  SEND,
+  SCRIM,
+  PAGE_BG,
+  cardShadow,
+  choiceStyle,
+  primaryFill,
+  isNewDesign,
+  INPUT_BG,
 } from "./shared.js";
-import { Avatar, NeuField, AppStyles, BooblifyLogo, Bubble } from "./ui.jsx";
+import { Avatar, NeuField, AppStyles, BooblifyLogo, Bubble, GenderIcon } from "./ui.jsx";
 import UserCard from "./admin/UserCard.jsx";
 import StatsPanel from "./admin/StatsPanel.jsx";
 import AnnouncementsPanel from "./admin/AnnouncementsPanel.jsx";
@@ -316,11 +329,12 @@ function ProfileCard({ onClose, onSaved }) {
             border: "none", background: NEU_BG,
             boxShadow: neu(false, 4, 8),
             cursor: "pointer",
-            fontSize: 18, fontWeight: 800, color: "#6b8fb5",
+            fontSize: 18, fontWeight: 800, color: ACCENT,
+            flexShrink: 0,
           }}
         >←</button>
         <div>
-          <div style={{ fontSize: 15, fontWeight: 800, color: "#4b5563" }}>Профіль</div>
+          <div style={{ fontSize: 15, fontWeight: 800, color: TEXT }}>Профіль</div>
         </div>
       </div>
 
@@ -336,7 +350,7 @@ function ProfileCard({ onClose, onSaved }) {
         gap: 14,
       }}>
         {loading ? (
-          <div style={{ marginTop: 40, fontSize: 13, fontWeight: 600, color: "#9ca3af" }}>Завантаження...</div>
+          <div style={{ marginTop: 40, fontSize: 13, fontWeight: 600, color: TEXT_MUTED }}>Завантаження...</div>
         ) : (
           <>
             <div style={{ position: "relative", marginBottom: 4 }}>
@@ -367,7 +381,7 @@ function ProfileCard({ onClose, onSaved }) {
                   boxShadow: neu(false, 3, 6),
                   fontSize: 11,
                   fontWeight: 700,
-                  color: "#6b8fb5",
+                  color: ACCENT,
                   zIndex: 2,
                 }}>
                   ми ще робимо цю фічу
@@ -376,7 +390,7 @@ function ProfileCard({ onClose, onSaved }) {
             </div>
 
             <div style={{ width: "100%", display: "flex", flexDirection: "column", gap: 10, marginTop: avatarTip ? 28 : 8 }}>
-              <label style={{ fontSize: 11, fontWeight: 700, color: "#9ca3af", paddingLeft: 8 }}>Логін</label>
+              <label style={{ fontSize: 11, fontWeight: 700, color: TEXT_MUTED, paddingLeft: 8 }}>Логін</label>
               <NeuField
                 value={login}
                 onChange={(e) => setLogin(e.target.value)}
@@ -393,7 +407,7 @@ function ProfileCard({ onClose, onSaved }) {
                       background: "transparent",
                       cursor: "pointer",
                       padding: "6px 8px",
-                      color: copied ? "#15803d" : "#9ca3af",
+                      color: copied ? "#15803d" : TEXT_MUTED,
                       display: "flex",
                       alignItems: "center",
                       justifyContent: "center",
@@ -414,28 +428,28 @@ function ProfileCard({ onClose, onSaved }) {
                 )}
               />
               {login.trim() && login.trim() !== savedLogin && (
-                <div style={{ fontSize: 11, fontWeight: 700, color: "#c084a0", paddingLeft: 8, lineHeight: 1.35 }}>
+                <div style={{ fontSize: 11, fontWeight: 700, color: ACCENT_PINK, paddingLeft: 8, lineHeight: 1.35 }}>
                   Це ваш логін для входу. Після збереження входити потрібно буде з новим логіном.
                 </div>
               )}
 
-              <label style={{ fontSize: 11, fontWeight: 700, color: "#9ca3af", paddingLeft: 8 }}>Імʼя, яким бачать Вас інші користувачі</label>
+              <label style={{ fontSize: 11, fontWeight: 700, color: TEXT_MUTED, paddingLeft: 8 }}>Імʼя, яким бачать Вас інші користувачі</label>
               <NeuField value={displayName} onChange={(e) => setDisplayName(e.target.value)} placeholder="Як вас бачать інші" />
 
-              <label style={{ fontSize: 11, fontWeight: 700, color: "#9ca3af", paddingLeft: 8 }}>Імʼя</label>
+              <label style={{ fontSize: 11, fontWeight: 700, color: TEXT_MUTED, paddingLeft: 8 }}>Імʼя</label>
               <NeuField value={firstName} onChange={(e) => setFirstName(e.target.value)} placeholder="Імʼя" />
 
-              <label style={{ fontSize: 11, fontWeight: 700, color: "#9ca3af", paddingLeft: 8 }}>Прізвище</label>
+              <label style={{ fontSize: 11, fontWeight: 700, color: TEXT_MUTED, paddingLeft: 8 }}>Прізвище</label>
               <NeuField value={lastName} onChange={(e) => setLastName(e.target.value)} placeholder="Прізвище" />
 
-              <label style={{ fontSize: 11, fontWeight: 700, color: "#9ca3af", paddingLeft: 8 }}>Дата народження</label>
+              <label style={{ fontSize: 11, fontWeight: 700, color: TEXT_MUTED, paddingLeft: 8 }}>Дата народження</label>
               <NeuField
                 value={birthDate}
                 onChange={(e) => setBirthDate(formatBirthInput(e.target.value))}
                 placeholder="ДД.ММ.РРРР"
               />
 
-              <label style={{ fontSize: 11, fontWeight: 700, color: "#9ca3af", paddingLeft: 8 }}>Стать</label>
+              <label style={{ fontSize: 11, fontWeight: 700, color: TEXT_MUTED, paddingLeft: 8 }}>Стать</label>
               <div style={{ display: "flex", gap: 8 }}>
                 {GENDER_OPTIONS.map((opt) => {
                   const active = gender === opt.value;
@@ -450,13 +464,11 @@ function ProfileCard({ onClose, onSaved }) {
                         padding: "12px 0",
                         border: "none",
                         borderRadius: 50,
-                        background: NEU_BG,
-                        boxShadow: active ? neu(true, 3, 6) : neu(false, 3, 6),
                         cursor: "pointer",
                         fontFamily: "'Nunito', sans-serif",
                         fontSize: 13,
                         fontWeight: 800,
-                        color: active ? (opt.value === "female" ? "rgba(236, 42, 131, 0.7)" : "#6b8fb5") : "#9ca3af",
+                        ...choiceStyle(active, opt.value === "female" && !isNewDesign() ? "rgba(236, 42, 131, 0.7)" : ACCENT),
                       }}
                     >
                       {opt.label}
@@ -498,7 +510,7 @@ function ProfileCard({ onClose, onSaved }) {
                     display: "flex",
                     alignItems: "center",
                     justifyContent: "center",
-                    color: "#6b8fb5",
+                    color: ACCENT,
                   }}
                 >
                   {!profilePublic && (
@@ -507,7 +519,7 @@ function ProfileCard({ onClose, onSaved }) {
                     </svg>
                   )}
                 </span>
-                <span style={{ display: "block", fontSize: 13, fontWeight: 800, color: "#4b5563", lineHeight: 1.35 }}>
+                <span style={{ display: "block", fontSize: 13, fontWeight: 800, color: TEXT, lineHeight: 1.35 }}>
                   {privacyNotice || (profilePublic ? "Увімкнути приватний профіль" : "Увімкнути публічний профіль")}
                 </span>
               </button>
@@ -552,7 +564,7 @@ function ProfileCard({ onClose, onSaved }) {
                     display: "flex",
                     alignItems: "center",
                     justifyContent: "center",
-                    color: "#6b8fb5",
+                    color: ACCENT,
                   }}
                 >
                   {soundMuted && (
@@ -561,14 +573,14 @@ function ProfileCard({ onClose, onSaved }) {
                     </svg>
                   )}
                 </span>
-                <span style={{ display: "block", fontSize: 13, fontWeight: 800, color: "#4b5563", lineHeight: 1.35 }}>
+                <span style={{ display: "block", fontSize: 13, fontWeight: 800, color: TEXT, lineHeight: 1.35 }}>
                   Вимкнути звук
                 </span>
               </button>
             </div>
 
             {error && (
-              <div style={{ fontSize: 12, fontWeight: 700, color: "#c084a0", textAlign: "center" }}>{error}</div>
+              <div style={{ fontSize: 12, fontWeight: 700, color: ACCENT_PINK, textAlign: "center" }}>{error}</div>
             )}
             {okMsg && (
               <div style={{ fontSize: 12, fontWeight: 700, color: "#16a34a", textAlign: "center" }}>{okMsg}</div>
@@ -584,12 +596,10 @@ function ProfileCard({ onClose, onSaved }) {
                 padding: "13px 0",
                 borderRadius: 50,
                 border: "none",
-                background: NEU_BG,
                 cursor: saving ? "default" : "pointer",
                 fontFamily: "'Nunito', sans-serif",
                 fontSize: 14, fontWeight: 800,
-                color: "#6b8fb5",
-                boxShadow: neu(false, 4, 8),
+                ...(isNewDesign() ? primaryFill() : { background: NEU_BG, color: ACCENT, boxShadow: neu(false, 4, 8) }),
                 opacity: saving ? 0.7 : 1,
               }}
             >
@@ -689,25 +699,27 @@ function AuthScreen({ onAuth, notice = "", onOpenRandom }) {
     <div style={{
       minHeight: "100vh",
       display: "flex", alignItems: "center", justifyContent: "center",
-      background: NEU_BG,
+      background: isNewDesign() ? "transparent" : PAGE_BG,
       fontFamily: "'Nunito', sans-serif",
+      padding: 16,
     }}>
       <AppStyles />
       <div style={{
         width: 320,
         background: NEU_BG,
         borderRadius: 28,
-        boxShadow: `9px 9px 18px ${SHADOW_D}, -9px -9px 18px ${SHADOW_L}`,
+        border: isNewDesign() ? "1px solid var(--highlight)" : "none",
+        boxShadow: cardShadow(),
         padding: "40px 32px",
         display: "flex", flexDirection: "column", alignItems: "center", gap: 18,
       }}>
         <BooblifyLogo size={28} />
 
         <div style={{ textAlign: "center" }}>
-          <div style={{ fontSize: 18, fontWeight: 800, color: "#4b5563" }}>
+          <div style={{ fontSize: 18, fontWeight: 800, color: TEXT }}>
             {isRegister ? "Реєстрація" : "Вхід"}
           </div>
-          <div style={{ fontSize: 13, fontWeight: 600, color: "#9ca3af", marginTop: 4 }}>
+          <div style={{ fontSize: 13, fontWeight: 600, color: isNewDesign() ? TEXT_SECONDARY : TEXT_MUTED, marginTop: 4 }}>
             {isRegister ? "Створіть акаунт щоб почати чат" : "Увійдіть щоб продовжити чат"}
           </div>
         </div>
@@ -736,7 +748,7 @@ function AuthScreen({ onAuth, notice = "", onOpenRandom }) {
               placeholder="Пароль ще раз"
             />
             <div style={{ width: "100%", display: "flex", flexDirection: "column", gap: 8 }}>
-              <label style={{ fontSize: 11, fontWeight: 700, color: "#9ca3af", paddingLeft: 8 }}>Стать</label>
+              <label style={{ fontSize: 11, fontWeight: 700, color: isNewDesign() ? TEXT_SECONDARY : TEXT_MUTED, paddingLeft: 8 }}>Стать</label>
               <div style={{ display: "flex", gap: 8 }}>
                 {GENDER_OPTIONS.map((opt) => {
                   const active = gender === opt.value;
@@ -751,16 +763,25 @@ function AuthScreen({ onAuth, notice = "", onOpenRandom }) {
                         padding: "12px 0",
                         border: "none",
                         borderRadius: 50,
-                        background: NEU_BG,
-                        boxShadow: active ? neu(true, 3, 6) : neu(false, 3, 6),
                         cursor: "pointer",
                         fontFamily: "'Nunito', sans-serif",
                         fontSize: 13,
                         fontWeight: 800,
-                        color: active ? (opt.value === "female" ? "rgba(236, 42, 131, 0.7)" : "#6b8fb5") : "#9ca3af",
+                        display: "flex",
+                        alignItems: "center",
+                        justifyContent: "center",
+                        gap: 6,
+                        ...choiceStyle(active, opt.value === "female" && !isNewDesign() ? "rgba(236, 42, 131, 0.7)" : ACCENT),
+                        ...(isNewDesign() && active && opt.value === "female" ? {
+                          background: "rgba(229, 69, 195, 0.95)",
+                          border: "1px solid transparent",
+                          boxShadow: "0 7px 16px rgba(229, 69, 195, 0.32)",
+                          color: "#ffffff",
+                        } : {}),
                       }}
                     >
-                      {opt.label}
+                      {isNewDesign() && <GenderIcon kind={opt.value} />}
+                      {isNewDesign() ? (opt.value === "male" ? "Чоловік" : "Дівчинка") : opt.label}
                     </button>
                   );
                 })}
@@ -770,13 +791,13 @@ function AuthScreen({ onAuth, notice = "", onOpenRandom }) {
         )}
 
         {notice && !error && (
-          <div style={{ fontSize: 12, fontWeight: 700, color: "#c084a0", textAlign: "center" }}>
+          <div style={{ fontSize: 12, fontWeight: 700, color: ACCENT_PINK, textAlign: "center" }}>
             {notice}
           </div>
         )}
 
         {error && (
-          <div style={{ fontSize: 12, fontWeight: 700, color: "#c084a0", textAlign: "center" }}>
+          <div style={{ fontSize: 12, fontWeight: 700, color: ACCENT_PINK, textAlign: "center" }}>
             {error}
           </div>
         )}
@@ -791,13 +812,17 @@ function AuthScreen({ onAuth, notice = "", onOpenRandom }) {
             padding: "16px 0",
             borderRadius: 50,
             border: "none",
-            background: isRegister && gender === "female" ? "rgba(229, 69, 195, 0.79)" : "#6b8fb5",
             cursor: loading ? "default" : "pointer",
             fontFamily: "'Nunito', sans-serif",
             fontSize: 16, fontWeight: 800,
-            color: "#ffffff",
             letterSpacing: 0.2,
-            boxShadow: `6px 6px 14px ${SHADOW_D}, -4px -4px 10px ${SHADOW_L}`,
+            ...(isRegister && gender === "female" && isNewDesign()
+              ? {
+                  background: "rgba(229, 69, 195, 0.95)",
+                  color: "#ffffff",
+                  boxShadow: "0 10px 24px rgba(229, 69, 195, 0.32), 0 4px 8px rgba(229, 69, 195, 0.18)",
+                }
+              : primaryFill(isRegister && gender === "female" && !isNewDesign() ? "rgba(229, 69, 195, 0.79)" : ACCENT)),
             opacity: loading ? 0.7 : 1,
           }}
         >
@@ -816,7 +841,7 @@ function AuthScreen({ onAuth, notice = "", onOpenRandom }) {
             fontFamily: "'Nunito', sans-serif",
             fontSize: 13,
             fontWeight: 800,
-            color: "#6b8fb5",
+            color: ACCENT,
           }}
         >
           {isRegister ? "Вже є акаунт? Увійти" : "Немає акаунта? Зареєструватися"}
@@ -833,7 +858,7 @@ function AuthScreen({ onAuth, notice = "", onOpenRandom }) {
               fontFamily: "'Nunito', sans-serif",
               fontSize: 12,
               fontWeight: 700,
-              color: "#6b8fb5",
+              color: ACCENT,
             }}
           >
             Інкогніто
@@ -852,7 +877,7 @@ function overlayStyle() {
     position: "fixed",
     inset: 0,
     zIndex: 100,
-    background: "rgba(75, 85, 99, 0.25)",
+    background: SCRIM,
     display: "flex",
     alignItems: "center",
     justifyContent: "center",
@@ -870,7 +895,7 @@ function dialogCardStyle() {
     padding: "24px 22px",
     borderRadius: 24,
     background: NEU_BG,
-    boxShadow: `9px 9px 18px ${SHADOW_D}, -9px -9px 18px ${SHADOW_L}`,
+    boxShadow: cardShadow(),
     fontFamily: "'Nunito', sans-serif",
   };
 }
@@ -896,10 +921,10 @@ function ConfirmDialog({ title, onNo, onYes }) {
   return (
     <div onClick={onNo} style={overlayStyle()}>
       <div role="dialog" aria-modal="true" onClick={(e) => e.stopPropagation()} style={dialogCardStyle()}>
-        <div style={{ fontSize: 16, fontWeight: 800, color: "#4b5563", textAlign: "center" }}>{title}</div>
+        <div style={{ fontSize: 16, fontWeight: 800, color: TEXT, textAlign: "center" }}>{title}</div>
         <div style={{ display: "flex", gap: 10 }}>
-          <button type="button" className="neu-press" onClick={onNo} style={pillButton("#9ca3af")}>Ні</button>
-          <button type="button" className="neu-press" onClick={onYes} style={pillButton("#c084a0")}>Так</button>
+          <button type="button" className="neu-press" onClick={onNo} style={pillButton(TEXT_MUTED)}>Ні</button>
+          <button type="button" className="neu-press" onClick={onYes} style={pillButton(ACCENT_PINK)}>Так</button>
         </div>
       </div>
     </div>
@@ -911,18 +936,18 @@ function CodeDialog({ code, again, error, onCode, onAgain, onCancel, onSave }) {
   return (
     <div onClick={onCancel} style={overlayStyle()}>
       <div role="dialog" aria-modal="true" onClick={(e) => e.stopPropagation()} style={dialogCardStyle()}>
-        <div style={{ fontSize: 16, fontWeight: 800, color: "#4b5563", textAlign: "center" }}>Код скритих чатів</div>
-        <div style={{ fontSize: 13, fontWeight: 700, color: "#c084a0", textAlign: "center", lineHeight: 1.45 }}>
+        <div style={{ fontSize: 16, fontWeight: 800, color: TEXT, textAlign: "center" }}>Код скритих чатів</div>
+        <div style={{ fontSize: 13, fontWeight: 700, color: ACCENT_PINK, textAlign: "center", lineHeight: 1.45 }}>
           Запам’ятайте цей код, його неможливо відновити
         </div>
         <NeuField type="password" value={code} onChange={(e) => onCode(e.target.value.replace(/\D/g, "").slice(0, 8))} placeholder="Код, 4–8 цифр" autoFocus />
         <NeuField type="password" value={again} onChange={(e) => onAgain(e.target.value.replace(/\D/g, "").slice(0, 8))} placeholder="Повторіть код" />
         {error && (
-          <div style={{ fontSize: 12, fontWeight: 700, color: "#c084a0", textAlign: "center" }}>{error}</div>
+          <div style={{ fontSize: 12, fontWeight: 700, color: ACCENT_PINK, textAlign: "center" }}>{error}</div>
         )}
         <div style={{ display: "flex", gap: 10 }}>
-          <button type="button" className="neu-press" onClick={onCancel} style={pillButton("#9ca3af")}>Ні</button>
-          <button type="button" className="neu-press" disabled={!ready} onClick={ready ? onSave : undefined} style={pillButton("#6b8fb5", !ready)}>Так</button>
+          <button type="button" className="neu-press" onClick={onCancel} style={pillButton(TEXT_MUTED)}>Ні</button>
+          <button type="button" className="neu-press" disabled={!ready} onClick={ready ? onSave : undefined} style={pillButton(ACCENT, !ready)}>Так</button>
         </div>
       </div>
     </div>
@@ -1021,7 +1046,7 @@ function ChatRow({ chat, online, active, onOpen, onHide, vault, onUnhide, onDism
             style={{
               width: SWIPE_WIDTH / 2,
               border: "none",
-              background: "#6b8fb5",
+              background: ACCENT,
               color: "#fff",
               fontFamily: "'Nunito', sans-serif",
               fontSize: 12,
@@ -1035,7 +1060,7 @@ function ChatRow({ chat, online, active, onOpen, onHide, vault, onUnhide, onDism
             style={{
               width: SWIPE_WIDTH / 2,
               border: "none",
-              background: "#c084a0",
+              background: ACCENT_PINK,
               color: "#fff",
               fontFamily: "'Nunito', sans-serif",
               fontSize: 12,
@@ -1081,7 +1106,7 @@ function ChatRow({ chat, online, active, onOpen, onHide, vault, onUnhide, onDism
           }}/>
         </div>
         <div style={{ flex: 1, minWidth: 0 }}>
-          <div style={{ fontSize: 14, fontWeight: 800, color: "#4b5563", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+          <div style={{ fontSize: 14, fontWeight: 800, color: TEXT, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
             {publicName(chat.peer_name, chat.peer)}
           </div>
           <div style={{ fontSize: 11, fontWeight: 600, color: isOnline ? onCol : ONLINE_OFF_TEXT, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
@@ -1197,8 +1222,6 @@ function ConversationsScreen({
                   padding: "10px 0",
                   border: "none",
                   borderRadius: 50,
-                  background: NEU_BG,
-                  boxShadow: active ? neu(true, 3, 6) : neu(false, 3, 6),
                   cursor: "pointer",
                   fontFamily: "'Nunito', sans-serif",
                   fontSize: 11,
@@ -1206,7 +1229,7 @@ function ConversationsScreen({
                   overflow: "hidden",
                   textOverflow: "ellipsis",
                   fontWeight: 800,
-                  color: active ? "#6b8fb5" : "#9ca3af",
+                  ...choiceStyle(active),
                 }}
               >
                 {tab.label}
@@ -1234,7 +1257,7 @@ function ConversationsScreen({
         <div style={{ padding: "16px 20px 8px" }}>
           {vault && listMode === "chats" && (
             <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 8 }}>
-              <span style={{ fontSize: 13, fontWeight: 800, color: "#6b8fb5" }}>Скриті чати</span>
+              <span style={{ fontSize: 13, fontWeight: 800, color: ACCENT }}>Скриті чати</span>
               <button
                 type="button"
                 className="neu-press"
@@ -1249,7 +1272,7 @@ function ConversationsScreen({
                   fontFamily: "'Nunito', sans-serif",
                   fontSize: 12,
                   fontWeight: 800,
-                  color: "#9ca3af",
+                  color: TEXT_MUTED,
                 }}
               >Заблокувати</button>
             </div>
@@ -1276,7 +1299,7 @@ function ConversationsScreen({
       )}
 
       {error && (
-        <div style={{ fontSize: 12, fontWeight: 700, color: "#c084a0", textAlign: "center", padding: "0 20px 8px" }}>
+        <div style={{ fontSize: 12, fontWeight: 700, color: ACCENT_PINK, textAlign: "center", padding: "0 20px 8px" }}>
           {error}
         </div>
       )}
@@ -1284,7 +1307,7 @@ function ConversationsScreen({
       <div style={{ flex: 1, minHeight: 0, overflowY: "auto", overscrollBehavior: "contain", padding: "8px 16px 16px" }}>
         {listMode === "stats" ? (
           statsInMain ? (
-            <div style={{ textAlign: "center", fontSize: 13, fontWeight: 600, color: "#9ca3af", marginTop: 24, padding: "0 12px" }}>
+            <div style={{ textAlign: "center", fontSize: 13, fontWeight: 600, color: TEXT_MUTED, marginTop: 24, padding: "0 12px" }}>
               stats відкрито праворуч →
             </div>
           ) : (
@@ -1292,7 +1315,7 @@ function ConversationsScreen({
           )
         ) : listMode === "random" ? (
           randomInMain ? (
-            <div style={{ textAlign: "center", fontSize: 13, fontWeight: 600, color: "#9ca3af", marginTop: 24, padding: "0 12px" }}>
+            <div style={{ textAlign: "center", fontSize: 13, fontWeight: 600, color: TEXT_MUTED, marginTop: 24, padding: "0 12px" }}>
               Інкогніто відкрито праворуч →
             </div>
           ) : (
@@ -1304,7 +1327,7 @@ function ConversationsScreen({
           <FeedbackPanel reloadKey={feedbackTick} onSeen={onFeedbackSeen} />
         ) : listMode === "users" ? (
           filteredAdminUsers.length === 0 ? (
-            <div style={{ textAlign: "center", fontSize: 13, fontWeight: 600, color: "#9ca3af", marginTop: 24 }}>
+            <div style={{ textAlign: "center", fontSize: 13, fontWeight: 600, color: TEXT_MUTED, marginTop: 24 }}>
               Немає користувачів
             </div>
           ) : filteredAdminUsers.map((u) => {
@@ -1341,13 +1364,13 @@ function ConversationsScreen({
                   }}/>
                 </div>
                 <div style={{ flex: 1, minWidth: 0 }}>
-                  <div style={{ fontSize: 14, fontWeight: 800, color: "#4b5563" }}>
+                  <div style={{ fontSize: 14, fontWeight: 800, color: TEXT }}>
                     {u.username}
                     {u.role && u.role !== "user" ? (
-                      <span style={{ fontSize: 11, fontWeight: 700, color: "#9ca3af" }}> · {u.role}</span>
+                      <span style={{ fontSize: 11, fontWeight: 700, color: TEXT_MUTED }}> · {u.role}</span>
                     ) : null}
                     {u.banned ? (
-                      <span style={{ fontSize: 11, fontWeight: 800, color: "#c084a0" }}> · бан</span>
+                      <span style={{ fontSize: 11, fontWeight: 800, color: ACCENT_PINK }}> · бан</span>
                     ) : null}
                   </div>
                   <div style={{ fontSize: 11, fontWeight: 600, color: isOnline ? onCol : ONLINE_OFF_TEXT }}>
@@ -1359,7 +1382,7 @@ function ConversationsScreen({
           })
         ) : showSearch ? (
           results.length === 0 ? (
-            <div style={{ textAlign: "center", fontSize: 13, fontWeight: 600, color: "#9ca3af", marginTop: 24 }}>
+            <div style={{ textAlign: "center", fontSize: 13, fontWeight: 600, color: TEXT_MUTED, marginTop: 24 }}>
               Нікого не знайдено
             </div>
           ) : results.map(u => {
@@ -1396,8 +1419,8 @@ function ConversationsScreen({
                 }}/>
               </div>
               <div>
-                <div style={{ fontSize: 14, fontWeight: 800, color: "#4b5563" }}>{publicName(u.display_name, u.username)}</div>
-                <div style={{ fontSize: 11, fontWeight: 600, color: "#9ca3af" }}>@{u.username}</div>
+                <div style={{ fontSize: 14, fontWeight: 800, color: TEXT }}>{publicName(u.display_name, u.username)}</div>
+                <div style={{ fontSize: 11, fontWeight: 600, color: TEXT_MUTED }}>@{u.username}</div>
                 <div style={{ fontSize: 11, fontWeight: 600, color: isOnline ? onCol : ONLINE_OFF_TEXT }}>
                   {isOnline ? "● Online" : "Offline"}
                 </div>
@@ -1406,7 +1429,7 @@ function ConversationsScreen({
             );
           })
         ) : chats.length === 0 ? (
-          <div style={{ textAlign: "center", fontSize: 13, fontWeight: 600, color: "#9ca3af", marginTop: 24, padding: "0 12px" }}>
+          <div style={{ textAlign: "center", fontSize: 13, fontWeight: 600, color: TEXT_MUTED, marginTop: 24, padding: "0 12px" }}>
             {vault ? "Немає скритих чатів" : "Немає діалогів. Знайдіть користувача за логіном"}
           </div>
         ) : chats.map(c => (
@@ -1447,7 +1470,7 @@ function ConversationsScreen({
             fontFamily: "'Nunito', sans-serif",
             fontSize: 11,
             fontWeight: 600,
-            color: "#b8bfca",
+            color: TEXT_MUTED,
           }}
         >
           {isHead ? (listMode === "feedback" ? "← back" : "feedbacks") : "feedback"}
@@ -2319,7 +2342,7 @@ export default function ChatPage({ onOpenRandom }) {
 
   const accountBox = (
     <div style={{ marginLeft: "auto", textAlign: "right", flexShrink: 0 }}>
-      <div style={{ fontSize: 12, fontWeight: 700, color: "#9ca3af" }}>
+      <div style={{ fontSize: 12, fontWeight: 700, color: TEXT_MUTED }}>
         {username}{showOnlineStats ? ` · ${role}` : ""}
       </div>
       <button
@@ -2333,7 +2356,7 @@ export default function ChatPage({ onOpenRandom }) {
           fontFamily: "'Nunito', sans-serif",
           fontSize: 11,
           fontWeight: 700,
-          color: "#c084a0",
+          color: ACCENT_PINK,
           padding: 0,
         }}
       >
@@ -2343,54 +2366,56 @@ export default function ChatPage({ onOpenRandom }) {
   );
 
   const listHeader = (
-    <div style={{ padding: "18px 20px", display: "flex", alignItems: "center", gap: 12 }}>
-      <button
-        className={`neu-press${profileHint ? " profile-hint-pulse" : ""}`}
-        onClick={openProfile}
-        style={{
-          position: "relative",
-          width: 44, height: 44, borderRadius: "50%",
-          border: "none", background: NEU_BG,
-          boxShadow: neu(false, 4, 8),
-          cursor: "pointer",
-          display: "flex", alignItems: "center", justifyContent: "center",
-          fontSize: 14, fontWeight: 800, color: NAME_ABBR,
-          fontFamily: "'Nunito', sans-serif",
-          padding: 0,
-          flexShrink: 0,
-        }}
-      >
-        {headerInitials}
-        <span style={{
-          position: "absolute", bottom: 1, right: 1,
-          width: 10, height: 10, borderRadius: "50%",
-          background: onlineUsers.has(username) ? myOnlineColor : ONLINE_OFF,
-          boxShadow: ONLINE_DOT_SHADOW,
-        }}/>
-      </button>
-      <div style={{ minWidth: 0 }}>
-        <div><BooblifyLogo /></div>
-        <div style={{ fontSize: 12, fontWeight: 600, color: "#9ca3af" }}>
-          {showOnlineStats ? `Онлайн зараз: ${onlineCount}` : "Приватні чати"}
-        </div>
-      </div>
-      {accountBox}
-      {onOpenRandom && (
+    <div style={{ padding: "18px 20px 10px" }}>
+      <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
         <button
-          className="neu-press"
-          onClick={() => { lockVault(); onOpenRandom(); }}
-          title="Інкогніто"
-          aria-label="Інкогніто"
+          className={`neu-press${profileHint ? " profile-hint-pulse" : ""}`}
+          onClick={openProfile}
           style={{
-            width: 36, height: 36, borderRadius: "50%",
+            position: "relative",
+            width: 44, height: 44, borderRadius: "50%",
             border: "none", background: NEU_BG,
-            boxShadow: neu(false, 3, 6),
+            boxShadow: neu(false, 4, 8),
             cursor: "pointer",
-            fontSize: 16,
+            display: "flex", alignItems: "center", justifyContent: "center",
+            fontSize: 14, fontWeight: 800, color: NAME_ABBR,
+            fontFamily: "'Nunito', sans-serif",
+            padding: 0,
             flexShrink: 0,
           }}
-        >🎲</button>
-      )}
+        >
+          {headerInitials}
+          <span style={{
+            position: "absolute", bottom: 1, right: 1,
+            width: 10, height: 10, borderRadius: "50%",
+            background: onlineUsers.has(username) ? myOnlineColor : ONLINE_OFF,
+            boxShadow: ONLINE_DOT_SHADOW,
+          }}/>
+        </button>
+        <div style={{ minWidth: 0, flex: 1 }}>
+          <div><BooblifyLogo /></div>
+          <div style={{ fontSize: 12, fontWeight: 600, color: TEXT_MUTED }}>
+            {showOnlineStats ? `Онлайн зараз: ${onlineCount}` : "Приватні чати"}
+          </div>
+        </div>
+        {accountBox}
+        {onOpenRandom && (
+          <button
+            className="neu-press"
+            onClick={() => { lockVault(); onOpenRandom(); }}
+            title="Інкогніто"
+            aria-label="Інкогніто"
+            style={{
+              width: 36, height: 36, borderRadius: "50%",
+              border: "none", background: NEU_BG,
+              boxShadow: neu(false, 3, 6),
+              cursor: "pointer",
+              fontSize: 16,
+              flexShrink: 0,
+            }}
+          >🎲</button>
+        )}
+      </div>
     </div>
   );
 
@@ -2419,14 +2444,14 @@ export default function ChatPage({ onOpenRandom }) {
             border: "none", background: NEU_BG,
             boxShadow: neu(false, 4, 8),
             cursor: "pointer",
-            fontSize: 18, fontWeight: 800, color: "#6b8fb5",
+            fontSize: 18, fontWeight: 800, color: ACCENT,
             flexShrink: 0,
           }}
         >←</button>
       )}
       <div style={{ minWidth: 0 }}>
         <div style={{
-          fontSize: 15, fontWeight: 800, color: "#4b5563",
+          fontSize: 15, fontWeight: 800, color: TEXT,
           overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap",
         }}>
           {publicName(activeChat.peer_name, activeChat.peer)}
@@ -2446,7 +2471,7 @@ export default function ChatPage({ onOpenRandom }) {
             border: "none", background: NEU_BG,
             boxShadow: neu(false, 3, 6),
             cursor: "pointer",
-            fontSize: 13, fontWeight: 800, color: "#9ca3af",
+            fontSize: 13, fontWeight: 800, color: TEXT_MUTED,
             flexShrink: 0,
           }}
         >✕</button>
@@ -2495,7 +2520,7 @@ export default function ChatPage({ onOpenRandom }) {
           }}>
             <div style={{
               textAlign: "center",
-              fontSize: 11, fontWeight: 700, color: "#9ca3af",
+              fontSize: 11, fontWeight: 700, color: TEXT_MUTED,
               marginBottom: 18,
               alignSelf: "center",
               padding: "4px 14px",
@@ -2533,13 +2558,13 @@ export default function ChatPage({ onOpenRandom }) {
                 display: "flex", alignItems: "center", justifyContent: "space-between",
                 padding: "0 4px",
               }}>
-                <span style={{ fontSize: 12, fontWeight: 700, color: "#6b8fb5" }}>Редагування</span>
+                <span style={{ fontSize: 12, fontWeight: 700, color: ACCENT }}>Редагування</span>
                 <button
                   className="neu-press-soft"
                   onClick={cancelEdit}
                   style={{
                     border: "none", background: "transparent", cursor: "pointer",
-                    fontFamily: "'Nunito', sans-serif", fontSize: 12, fontWeight: 700, color: "#9ca3af",
+                    fontFamily: "'Nunito', sans-serif", fontSize: 12, fontWeight: 700, color: TEXT_MUTED,
                   }}
                 >Скасувати</button>
               </div>
@@ -2553,14 +2578,14 @@ export default function ChatPage({ onOpenRandom }) {
                 boxShadow: neu(true, 2, 5),
               }}>
                 <div style={{
-                  width: 3, alignSelf: "stretch", borderRadius: 2, background: "#c084a0", flexShrink: 0,
+                  width: 3, alignSelf: "stretch", borderRadius: 2, background: ACCENT_PINK, flexShrink: 0,
                 }} />
                 <div style={{ flex: 1, minWidth: 0 }}>
-                  <div style={{ fontSize: 11, fontWeight: 800, color: "#c084a0" }}>
+                  <div style={{ fontSize: 11, fontWeight: 800, color: ACCENT_PINK }}>
                     Відповідь · {publicName(replyTo.from_name, replyTo.from)}
                   </div>
                   <div style={{
-                    fontSize: 12, fontWeight: 600, color: "#6b7280",
+                    fontSize: 12, fontWeight: 600, color: TEXT_SECONDARY,
                     overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap",
                   }}>
                     {replyTo.text}
@@ -2571,7 +2596,7 @@ export default function ChatPage({ onOpenRandom }) {
                   onClick={cancelReply}
                   style={{
                     border: "none", background: "transparent", cursor: "pointer",
-                    fontFamily: "'Nunito', sans-serif", fontSize: 12, fontWeight: 700, color: "#9ca3af",
+                    fontFamily: "'Nunito', sans-serif", fontSize: 12, fontWeight: 700, color: TEXT_MUTED,
                   }}
                 >✕</button>
               </div>
@@ -2625,7 +2650,7 @@ export default function ChatPage({ onOpenRandom }) {
             <div
               style={{
               flex: 1, display: "flex", alignItems: "center",
-              background: NEU_BG, borderRadius: 50,
+              background: isNewDesign() ? INPUT_BG : NEU_BG, borderRadius: 50,
               boxShadow: neu(true, 4, 8), padding: "0 16px",
               minWidth: 0,
             }}>
@@ -2645,7 +2670,7 @@ export default function ChatPage({ onOpenRandom }) {
                   background: "transparent",
                   fontFamily: "'Nunito', sans-serif",
                   fontSize: 16, fontWeight: 600,
-                  color: "#4b5563", padding: "13px 0",
+                  color: TEXT, padding: "13px 0",
                   minWidth: 0,
                 }}
               />
@@ -2657,7 +2682,7 @@ export default function ChatPage({ onOpenRandom }) {
                 style={{
                   border: "none", background: "transparent",
                   cursor: "pointer", fontSize: 17, padding: "0 0 0 8px",
-                  color: emojiOpen ? "#6b8fb5" : "#9ca3af",
+                  color: emojiOpen ? ACCENT : TEXT_MUTED,
                   flexShrink: 0,
                 }}
               >😊</button>
@@ -2668,7 +2693,7 @@ export default function ChatPage({ onOpenRandom }) {
               onClick={send}
               style={{
                 width: 46, height: 46, borderRadius: "50%",
-                border: "none", background: "#868e99",
+                border: "none", background: SEND,
                 cursor: "pointer",
                 display: "flex", alignItems: "center", justifyContent: "center",
                 flexShrink: 0,
@@ -2698,8 +2723,8 @@ export default function ChatPage({ onOpenRandom }) {
         display: "flex", alignItems: "center", justifyContent: "center",
         fontSize: 34,
       }}>💬</div>
-      <div style={{ fontSize: 16, fontWeight: 800, color: "#4b5563" }}>Оберіть чат</div>
-      <div style={{ fontSize: 13, fontWeight: 600, color: "#9ca3af", maxWidth: 280, lineHeight: 1.5 }}>
+      <div style={{ fontSize: 16, fontWeight: 800, color: TEXT }}>Оберіть чат</div>
+      <div style={{ fontSize: 13, fontWeight: 600, color: TEXT_MUTED, maxWidth: 280, lineHeight: 1.5 }}>
         Виберіть діалог зліва або знайдіть користувача за логіном
       </div>
     </div>
@@ -2708,7 +2733,8 @@ export default function ChatPage({ onOpenRandom }) {
   const cardStyle = {
     background: NEU_BG,
     borderRadius: isPhone ? 0 : 28,
-    boxShadow: isPhone ? "none" : `9px 9px 18px ${SHADOW_D}, -9px -9px 18px ${SHADOW_L}`,
+    border: !isPhone && isNewDesign() ? "1px solid var(--highlight)" : "none",
+    boxShadow: isPhone ? "none" : cardShadow(),
     overflow: "hidden",
     position: "relative",
     display: "flex",
@@ -2747,15 +2773,16 @@ export default function ChatPage({ onOpenRandom }) {
       <div style={{
         minHeight: "100dvh",
         display: "flex", alignItems: "center", justifyContent: "center",
-        background: NEU_BG,
+        background: PAGE_BG,
         fontFamily: "'Nunito', sans-serif",
         padding: isDesktop ? 24 : 0,
+        paddingTop: isPhone ? "calc(46px + env(safe-area-inset-top))" : (isDesktop ? 52 : 0),
       }}>
         {isDesktop ? (
           <div style={{
             ...cardStyle,
             width: "min(1200px, 100%)",
-            height: "min(860px, calc(100dvh - 48px))",
+            height: "min(860px, calc(100dvh - 76px))",
             flexDirection: "row",
           }}>
             <aside style={{
@@ -2788,7 +2815,7 @@ export default function ChatPage({ onOpenRandom }) {
           <div style={{
             ...cardStyle,
             width: isPhone ? "100%" : 380,
-            height: isPhone ? "100dvh" : 620,
+            height: isPhone ? "calc(100dvh - 46px - env(safe-area-inset-top))" : 620,
             flexDirection: "column",
           }}>
             {profileOpen && (

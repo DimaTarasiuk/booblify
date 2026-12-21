@@ -21,9 +21,21 @@ import {
   openSocket,
   openPresenceSocket,
   useMediaQuery,
+  TEXT,
+  TEXT_MUTED,
+  TEXT_SECONDARY,
+  ACCENT,
+  ACCENT_PINK,
+  SEND,
+  SCRIM,
+  PAGE_BG,
+  cardShadow,
+  choiceStyle,
+  primaryFill,
+  isNewDesign,
+  INPUT_BG,
 } from "./shared.js";
-import { AppStyles, Avatar, BooblifyLogo, Bubble, NeuField } from "./ui.jsx";
-
+import { AppStyles, Avatar, BooblifyLogo, Bubble, GenderIcon, NeuField } from "./ui.jsx";
 const RANDOM_TOKEN_KEY = "random_token";
 const RANDOM_PREFS_KEY = "random_prefs";
 const RANDOM_ANON_KEY = "random_anon_id";
@@ -55,13 +67,13 @@ const MAX_AGE = 99;
 const EMPTY_FORM = { gender: "", age_band: "", seek_gender: "", seek_age_min: "18", seek_age_max: "35" };
 
 const MY_GENDER_OPTIONS = [
-  { value: "male", label: "Чоловік" },
-  { value: "female", label: "Жінка" },
+  { value: "male", label: "Чоловік", icon: "male" },
+  { value: "female", label: "Дівчинка", icon: "female" },
 ];
 
 const SEEK_GENDER_OPTIONS = [
   { value: "male", label: "Чоловіка" },
-  { value: "female", label: "Жінку" },
+  { value: "female", label: "Дівчинку" },
   { value: "any", label: "Будь-кого" },
 ];
 
@@ -158,22 +170,30 @@ async function api(method, path, token, body) {
   }
 }
 
-const labelStyle = { fontSize: 11, fontWeight: 700, color: "#9ca3af", paddingLeft: 8 };
-const sectionStyle = {
+const labelStyle = () => ({
+  fontSize: 11,
+  fontWeight: 700,
+  color: isNewDesign() ? TEXT_SECONDARY : TEXT_MUTED,
+  paddingLeft: 8,
+});
+const sectionStyle = () => ({
   display: "flex",
   flexDirection: "column",
   gap: 10,
   padding: "14px 14px 16px",
-  borderRadius: 22,
+  borderRadius: isNewDesign() ? 28 : 22,
   background: NEU_BG,
-  boxShadow: neu(false, 4, 10),
-};
+  boxShadow: isNewDesign() ? cardShadow() : neu(false, 4, 10),
+  border: isNewDesign() ? "1px solid var(--highlight)" : "none",
+});
 
 function Chips({ options, value, onChange }) {
   return (
     <div style={{ display: "flex", gap: 8 }}>
       {options.map((opt) => {
         const active = value === opt.value;
+        const look = choiceStyle(active);
+        const pink = isNewDesign() && active && (opt.label === "Дівчинка" || opt.label === "Дівчинку");
         return (
           <button
             key={opt.value}
@@ -185,15 +205,24 @@ function Chips({ options, value, onChange }) {
               padding: "12px 0",
               border: "none",
               borderRadius: 50,
-              background: NEU_BG,
-              boxShadow: active ? neu(true, 3, 6) : neu(false, 3, 6),
               cursor: "pointer",
               fontFamily: "'Nunito', sans-serif",
               fontSize: 13,
               fontWeight: 800,
-              color: active ? "#6b8fb5" : "#9ca3af",
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+              gap: 6,
+              ...look,
+              ...(pink ? {
+                background: "rgba(229, 69, 195, 0.95)",
+                border: "1px solid transparent",
+                boxShadow: "0 7px 16px rgba(229, 69, 195, 0.32)",
+                color: "#ffffff",
+              } : {}),
             }}
           >
+            {isNewDesign() && opt.icon && <GenderIcon kind={opt.icon} />}
             {opt.label}
           </button>
         );
@@ -203,6 +232,7 @@ function Chips({ options, value, onChange }) {
 }
 
 function PillButton({ children, onClick, disabled, primary = false, style }) {
+  const filled = primary && isNewDesign();
   return (
     <button
       className="neu-press"
@@ -212,14 +242,15 @@ function PillButton({ children, onClick, disabled, primary = false, style }) {
         padding: "13px 22px",
         borderRadius: 50,
         border: "none",
-        background: NEU_BG,
+        background: filled ? undefined : NEU_BG,
         cursor: disabled ? "default" : "pointer",
         fontFamily: "'Nunito', sans-serif",
         fontSize: 14,
-        fontWeight: 800,
-        color: primary ? "#6b8fb5" : "#9ca3af",
+        fontWeight: filled ? 700 : 800,
+        color: primary ? ACCENT : TEXT_MUTED,
         boxShadow: neu(false, 4, 8),
         opacity: disabled ? 0.7 : 1,
+        ...(filled ? primaryFill() : {}),
         ...style,
       }}
     >
@@ -471,13 +502,14 @@ export default function RandomPage({ onOpenAccount }) {
   const card = {
     background: NEU_BG,
     borderRadius: isPhone ? 0 : 28,
-    boxShadow: isPhone ? "none" : `9px 9px 18px ${SHADOW_D}, -9px -9px 18px ${SHADOW_L}`,
+    border: !isPhone && isNewDesign() ? "1px solid var(--highlight)" : "none",
+    boxShadow: isPhone ? "none" : cardShadow(),
     overflow: "hidden",
     position: "relative",
     display: "flex",
     flexDirection: "column",
     width: isPhone ? "100%" : (isDesktop ? "min(760px, 100%)" : 380),
-    height: isPhone ? "100dvh" : (isDesktop ? "min(860px, calc(100dvh - 48px))" : 620),
+    height: isPhone ? "calc(100dvh - 46px - env(safe-area-inset-top))" : (isDesktop ? "min(860px, calc(100dvh - 76px))" : 620),
   };
 
   useEffect(() => {
@@ -538,17 +570,16 @@ export default function RandomPage({ onOpenAccount }) {
       onClick={onOpenAccount}
       style={{
         border: "none",
-        background: hasAccount ? NEU_BG : "#6b8fb5",
+        background: hasAccount ? NEU_BG : ACCENT,
         cursor: "pointer",
         fontFamily: "'Nunito', sans-serif",
         fontSize: hasAccount ? 12 : 13,
         fontWeight: 800,
-        color: hasAccount ? "#6b8fb5" : "#ffffff",
+        color: hasAccount ? ACCENT : "#ffffff",
         padding: hasAccount ? "8px 12px" : "10px 14px",
         borderRadius: 50,
-        boxShadow: hasAccount
-          ? `4px 4px 8px ${SHADOW_D}, -4px -4px 8px ${SHADOW_L}`
-          : `5px 5px 12px ${SHADOW_D}, -3px -3px 8px ${SHADOW_L}`,
+        boxShadow: hasAccount ? neu(false, 4, 8) : neu(false, 5, 12),
+        ...(!hasAccount && isNewDesign() ? primaryFill() : {}),
         whiteSpace: "nowrap",
       }}
     >
@@ -580,10 +611,10 @@ export default function RandomPage({ onOpenAccount }) {
   );
 
   const brandHeader = (
-    <div style={{ padding: "18px 20px", display: "flex", alignItems: "center", gap: 12 }}>
+    <div style={{ padding: "18px 20px", display: "flex", alignItems: "flex-start", gap: 12 }}>
       <div style={{ minWidth: 0 }}>
         <div><BooblifyLogo /></div>
-        <div style={{ fontSize: 12, fontWeight: 600, color: "#9ca3af" }}>Інкогніто</div>
+        <div style={{ fontSize: 12, fontWeight: 600, color: TEXT_MUTED, marginTop: 2 }}>Інкогніто</div>
       </div>
       {accountButton}
     </div>
@@ -599,21 +630,27 @@ export default function RandomPage({ onOpenAccount }) {
       alignItems: "center",
     }}>
       <div style={{ width: "100%", maxWidth: 420, display: "flex", flexDirection: "column", gap: 16 }}>
-        <div style={{ fontSize: 16, fontWeight: 800, color: "#4b5563", textAlign: "center", margin: "8px 0 2px" }}>
+        <div style={{
+          fontSize: 16,
+          fontWeight: 800,
+          color: TEXT,
+          textAlign: "center",
+          margin: "8px 0 2px",
+        }}>
           Вільний чат
         </div>
 
-        <div style={sectionStyle}>
-          <label style={labelStyle}>Я</label>
+        <div style={sectionStyle()}>
+          <label style={labelStyle()}>Я</label>
           <Chips options={MY_GENDER_OPTIONS} value={form.gender} onChange={setField("gender")} />
-          <label style={labelStyle}>Мій вік</label>
+          <label style={labelStyle()}>Мій вік</label>
           <Chips options={AGE_BANDS} value={form.age_band} onChange={setField("age_band")} />
         </div>
 
-        <div style={sectionStyle}>
-          <label style={labelStyle}>Шукаю</label>
+        <div style={sectionStyle()}>
+          <label style={labelStyle()}>Шукаю</label>
           <Chips options={SEEK_GENDER_OPTIONS} value={form.seek_gender} onChange={setField("seek_gender")} />
-          <label style={labelStyle}>Вік співрозмовника</label>
+          <label style={labelStyle()}>Вік співрозмовника</label>
           <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
             <div style={{ flex: 1, minWidth: 0 }}>
               <NeuField
@@ -627,7 +664,7 @@ export default function RandomPage({ onOpenAccount }) {
                 placeholder="від"
               />
             </div>
-            <span style={{ fontWeight: 800, color: "#9ca3af" }}>—</span>
+            <span style={{ fontWeight: 800, color: TEXT_MUTED }}>—</span>
             <div style={{ flex: 1, minWidth: 0 }}>
               <NeuField
                 type="number"
@@ -644,10 +681,16 @@ export default function RandomPage({ onOpenAccount }) {
         </div>
 
         {error && (
-          <div style={{ fontSize: 12, fontWeight: 700, color: "#c084a0", textAlign: "center", marginTop: 4 }}>{error}</div>
+          <div style={{ fontSize: 12, fontWeight: 700, color: ACCENT_PINK, textAlign: "center", marginTop: 4 }}>{error}</div>
         )}
 
-        <PillButton primary onClick={start} disabled={starting} style={{ width: "100%", marginTop: 8 }}>
+        <PillButton primary onClick={start} disabled={starting} style={{ width: "100%", marginTop: 8, display: "flex", alignItems: "center", justifyContent: "center", gap: 8, fontSize: 14, padding: "16px 22px" }}>
+          {!starting && (
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <circle cx="11" cy="11" r="7" />
+              <line x1="20" y1="20" x2="16.2" y2="16.2" />
+            </svg>
+          )}
           {starting ? "Починаємо..." : "Знайти співрозмовника"}
         </PillButton>
       </div>
@@ -668,11 +711,11 @@ export default function RandomPage({ onOpenAccount }) {
       }}>
         <span className="booblify-letter" style={{ fontSize: 44, fontWeight: 800, lineHeight: 1 }} aria-hidden="true">B</span>
       </div>
-      <div style={{ fontSize: 16, fontWeight: 800, color: "#4b5563" }}>
+      <div style={{ fontSize: 16, fontWeight: 800, color: TEXT }}>
         {connected ? "Шукаємо співрозмовника..." : "Підключення..."}
       </div>
       {error && (
-        <div style={{ fontSize: 12, fontWeight: 700, color: "#c084a0" }}>{error}</div>
+        <div style={{ fontSize: 12, fontWeight: 700, color: ACCENT_PINK }}>{error}</div>
       )}
       <PillButton onClick={leave}>Скасувати</PillButton>
     </div>
@@ -686,8 +729,8 @@ export default function RandomPage({ onOpenAccount }) {
     }}>
       <Avatar initials={genderSign(session.peer_gender)} color={onlineColor(session.peer_gender)} />
       <div style={{ minWidth: 0 }}>
-        <div style={{ fontSize: 15, fontWeight: 800, color: "#4b5563" }}>{peerNick(session)}</div>
-        <div style={{ fontSize: 12, fontWeight: 600, color: phase === "peerLeft" ? "#9ca3af" : onlineColor(session.peer_gender) }}>
+        <div style={{ fontSize: 15, fontWeight: 800, color: TEXT }}>{peerNick(session)}</div>
+        <div style={{ fontSize: 12, fontWeight: 600, color: phase === "peerLeft" ? TEXT_MUTED : onlineColor(session.peer_gender) }}>
           {phase === "peerLeft"
             ? (session.peer_gender === "female" ? "Вийшла з чату" : "Вийшов з чату")
             : "● онлайн"}
@@ -708,7 +751,7 @@ export default function RandomPage({ onOpenAccount }) {
           border: "none", background: NEU_BG,
           boxShadow: neu(false, 3, 6),
           cursor: "pointer",
-          fontSize: 13, fontWeight: 800, color: "#9ca3af",
+          fontSize: 13, fontWeight: 800, color: TEXT_MUTED,
           flexShrink: 0,
         }}
       >✕</button>
@@ -726,14 +769,14 @@ export default function RandomPage({ onOpenAccount }) {
           boxShadow: neu(true, 2, 5),
         }}>
           <div style={{
-            width: 3, alignSelf: "stretch", borderRadius: 2, background: "#c084a0", flexShrink: 0,
+            width: 3, alignSelf: "stretch", borderRadius: 2, background: ACCENT_PINK, flexShrink: 0,
           }} />
           <div style={{ flex: 1, minWidth: 0 }}>
-            <div style={{ fontSize: 11, fontWeight: 800, color: "#c084a0" }}>
+            <div style={{ fontSize: 11, fontWeight: 800, color: ACCENT_PINK }}>
               Відповідь · {replyTo.from}
             </div>
             <div style={{
-              fontSize: 12, fontWeight: 600, color: "#6b7280",
+              fontSize: 12, fontWeight: 600, color: TEXT_SECONDARY,
               overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap",
             }}>
               {replyTo.text}
@@ -744,7 +787,7 @@ export default function RandomPage({ onOpenAccount }) {
             onClick={cancelReply}
             style={{
               border: "none", background: "transparent", cursor: "pointer",
-              fontFamily: "'Nunito', sans-serif", fontSize: 12, fontWeight: 700, color: "#9ca3af",
+              fontFamily: "'Nunito', sans-serif", fontSize: 12, fontWeight: 700, color: TEXT_MUTED,
             }}
           >✕</button>
         </div>
@@ -782,7 +825,7 @@ export default function RandomPage({ onOpenAccount }) {
       <div style={{ display: "flex", alignItems: "center", gap: 10, minWidth: 0 }}>
         <div style={{
           flex: 1, display: "flex", alignItems: "center",
-          background: NEU_BG, borderRadius: 50,
+          background: isNewDesign() ? INPUT_BG : NEU_BG, borderRadius: 50,
           boxShadow: neu(true, 4, 8), padding: "0 16px",
           minWidth: 0,
         }}>
@@ -805,7 +848,7 @@ export default function RandomPage({ onOpenAccount }) {
               background: "transparent",
               fontFamily: "'Nunito', sans-serif",
               fontSize: 16, fontWeight: 600,
-              color: "#4b5563", padding: "13px 0",
+              color: TEXT, padding: "13px 0",
               minWidth: 0,
             }}
           />
@@ -817,7 +860,7 @@ export default function RandomPage({ onOpenAccount }) {
             style={{
               border: "none", background: "transparent",
               cursor: "pointer", fontSize: 17, padding: "0 0 0 8px",
-              color: emojiOpen ? "#6b8fb5" : "#9ca3af",
+              color: emojiOpen ? ACCENT : TEXT_MUTED,
               flexShrink: 0,
             }}
           >😊</button>
@@ -828,7 +871,7 @@ export default function RandomPage({ onOpenAccount }) {
           aria-label="Надіслати"
           style={{
             width: 46, height: 46, borderRadius: "50%",
-            border: "none", background: "#868e99",
+            border: "none", background: SEND,
             cursor: "pointer",
             display: "flex", alignItems: "center", justifyContent: "center",
             flexShrink: 0,
@@ -850,7 +893,7 @@ export default function RandomPage({ onOpenAccount }) {
       display: "flex", flexDirection: "column", alignItems: "center", gap: 12,
       animation: "fadeUp 0.25s ease both",
     }}>
-      <div style={{ fontSize: 13, fontWeight: 700, color: "#9ca3af" }}>Співрозмовник вийшов з чату</div>
+      <div style={{ fontSize: 13, fontWeight: 700, color: TEXT_MUTED }}>Співрозмовник вийшов з чату</div>
       <div style={{ display: "flex", gap: 10 }}>
         <PillButton primary onClick={search}>Шукати далі →</PillButton>
         <PillButton onClick={leave}>Змінити</PillButton>
@@ -869,7 +912,7 @@ export default function RandomPage({ onOpenAccount }) {
             padding: "4px 14px",
             borderRadius: 50,
             boxShadow: neu(true, 2, 5),
-            fontSize: 11, fontWeight: 700, color: "#9ca3af",
+            fontSize: 11, fontWeight: 700, color: TEXT_MUTED,
           }}>
             Привітайтесь першими 👋
           </div>
@@ -900,7 +943,7 @@ export default function RandomPage({ onOpenAccount }) {
       position: "fixed",
       inset: 0,
       zIndex: 100,
-      background: "rgba(75, 85, 99, 0.25)",
+      background: SCRIM,
       display: "flex",
       alignItems: "center",
       justifyContent: "center",
@@ -919,15 +962,15 @@ export default function RandomPage({ onOpenAccount }) {
           padding: "24px 22px",
           borderRadius: 24,
           background: NEU_BG,
-          boxShadow: `9px 9px 18px ${SHADOW_D}, -9px -9px 18px ${SHADOW_L}`,
+          boxShadow: cardShadow(),
           fontFamily: "'Nunito', sans-serif",
           animation: "fadeUp 0.2s ease both",
         }}
       >
-        <div id="confirm-next-title" style={{ fontSize: 16, fontWeight: 800, color: "#4b5563", textAlign: "center" }}>
+        <div id="confirm-next-title" style={{ fontSize: 16, fontWeight: 800, color: TEXT, textAlign: "center" }}>
           Завершити цей чат?
         </div>
-        <div style={{ fontSize: 13, fontWeight: 600, color: "#6b7280", textAlign: "center", lineHeight: 1.45 }}>
+        <div style={{ fontSize: 13, fontWeight: 600, color: TEXT_SECONDARY, textAlign: "center", lineHeight: 1.45 }}>
           Поточну розмову буде завершено, і ми пошукаємо нового співрозмовника.
         </div>
         <div style={{ display: "flex", gap: 10, marginTop: 4 }}>
@@ -948,9 +991,10 @@ export default function RandomPage({ onOpenAccount }) {
       <div style={{
         minHeight: "100dvh",
         display: "flex", alignItems: "center", justifyContent: "center",
-        background: NEU_BG,
+        background: PAGE_BG,
         fontFamily: "'Nunito', sans-serif",
         padding: isDesktop ? 24 : 0,
+        paddingTop: isPhone ? "calc(46px + env(safe-area-inset-top))" : (isDesktop ? 52 : 0),
       }}>
         <div style={card}>
           {phase === "form" || phase === "searching" ? brandHeader : null}

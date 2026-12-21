@@ -8,6 +8,10 @@ import {
   onlineColor,
   ONLINE_OFF_TEXT,
   NAME_ABBR,
+  TEXT,
+  TEXT_MUTED,
+  ACCENT,
+  ACCENT_PINK,
 } from "../shared.js";
 import { Avatar, NeuField } from "../ui.jsx";
 
@@ -26,15 +30,15 @@ function formatBirth(iso) {
 function Row({ label, value }) {
   return (
     <div style={{ display: "flex", justifyContent: "space-between", gap: 12, padding: "7px 4px" }}>
-      <span style={{ fontSize: 12, fontWeight: 700, color: "#9ca3af" }}>{label}</span>
-      <span style={{ fontSize: 13, fontWeight: 700, color: "#4b5563", textAlign: "right", wordBreak: "break-word" }}>
+      <span style={{ fontSize: 12, fontWeight: 700, color: TEXT_MUTED }}>{label}</span>
+      <span style={{ fontSize: 13, fontWeight: 700, color: TEXT, textAlign: "right", wordBreak: "break-word" }}>
         {value}
       </span>
     </div>
   );
 }
 
-function ActionButton({ children, onClick, disabled, color = "#6b8fb5" }) {
+function ActionButton({ children, onClick, disabled, color = ACCENT }) {
   return (
     <button
       type="button"
@@ -154,15 +158,15 @@ export default function UserCard({ username, online, onClose, onOpenChat, onChan
             border: "none", background: NEU_BG,
             boxShadow: neu(false, 4, 8),
             cursor: "pointer",
-            fontSize: 18, fontWeight: 800, color: "#6b8fb5",
+            fontSize: 18, fontWeight: 800, color: ACCENT,
           }}
         >←</button>
-        <div style={{ fontSize: 15, fontWeight: 800, color: "#4b5563" }}>Картка юзера</div>
+        <div style={{ fontSize: 15, fontWeight: 800, color: TEXT }}>Картка юзера</div>
       </div>
 
       <div style={{ flex: 1, overflowY: "auto", padding: "0 20px 20px", display: "flex", flexDirection: "column", gap: 14 }}>
         {!card && !error && (
-          <div style={{ textAlign: "center", fontSize: 13, fontWeight: 600, color: "#9ca3af", marginTop: 24 }}>
+          <div style={{ textAlign: "center", fontSize: 13, fontWeight: 600, color: TEXT_MUTED, marginTop: 24 }}>
             Завантаження...
           </div>
         )}
@@ -172,13 +176,13 @@ export default function UserCard({ username, online, onClose, onOpenChat, onChan
             <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
               <Avatar initials={card.username.slice(0, 2).toUpperCase()} color={NAME_ABBR} />
               <div style={{ minWidth: 0 }}>
-                <div style={{ fontSize: 16, fontWeight: 800, color: "#4b5563" }}>
+                <div style={{ fontSize: 16, fontWeight: 800, color: TEXT }}>
                   {card.username}
-                  <span style={{ fontSize: 11, fontWeight: 700, color: "#9ca3af" }}> · {card.role}</span>
+                  <span style={{ fontSize: 11, fontWeight: 700, color: TEXT_MUTED }}> · {card.role}</span>
                 </div>
                 <div style={{
                   fontSize: 12, fontWeight: 700,
-                  color: banned ? "#c084a0" : (isOnline ? onlineColor(card.gender) : ONLINE_OFF_TEXT),
+                  color: banned ? ACCENT_PINK : (isOnline ? onlineColor(card.gender) : ONLINE_OFF_TEXT),
                 }}>
                   {banned ? "Заблокований" : (isOnline ? "● Online" : "Offline")}
                 </div>
@@ -204,7 +208,7 @@ export default function UserCard({ username, online, onClose, onOpenChat, onChan
             <div style={{ display: "flex", gap: 10 }}>
               <ActionButton onClick={() => onOpenChat(card.username)} disabled={busy}>Написати</ActionButton>
               {canModerate && (
-                <ActionButton onClick={kick} disabled={busy || banned} color="#c084a0">Кік</ActionButton>
+                <ActionButton onClick={kick} disabled={busy || banned} color={ACCENT_PINK}>Кік</ActionButton>
               )}
             </div>
 
@@ -220,24 +224,24 @@ export default function UserCard({ username, online, onClose, onOpenChat, onChan
                     autoFocus
                   />
                   <div style={{ display: "flex", gap: 10 }}>
-                    <ActionButton onClick={() => { setBanMode(false); setReason(""); }} disabled={busy} color="#9ca3af">
+                    <ActionButton onClick={() => { setBanMode(false); setReason(""); }} disabled={busy} color={TEXT_MUTED}>
                       Скасувати
                     </ActionButton>
-                    <ActionButton onClick={ban} disabled={busy} color="#c084a0">Забанити</ActionButton>
+                    <ActionButton onClick={ban} disabled={busy} color={ACCENT_PINK}>Забанити</ActionButton>
                   </div>
                 </div>
               ) : (
-                <ActionButton onClick={() => setBanMode(true)} disabled={busy} color="#c084a0">Забанити</ActionButton>
+                <ActionButton onClick={() => setBanMode(true)} disabled={busy} color={ACCENT_PINK}>Забанити</ActionButton>
               )
             )}
           </>
         )}
 
         {notice && (
-          <div style={{ fontSize: 12, fontWeight: 700, color: "#6b8fb5", textAlign: "center" }}>{notice}</div>
+          <div style={{ fontSize: 12, fontWeight: 700, color: ACCENT, textAlign: "center" }}>{notice}</div>
         )}
         {error && (
-          <div style={{ fontSize: 12, fontWeight: 700, color: "#c084a0", textAlign: "center" }}>{error}</div>
+          <div style={{ fontSize: 12, fontWeight: 700, color: ACCENT_PINK, textAlign: "center" }}>{error}</div>
         )}
       </div>
     </div>

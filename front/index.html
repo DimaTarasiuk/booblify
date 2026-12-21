@@ -2,11 +2,29 @@
 <html lang="uk">
   <head>
     <meta charset="UTF-8" />
+    <script>
+      (function () {
+        try {
+          var design = localStorage.getItem("booblify_design") || "new";
+          var theme = localStorage.getItem("booblify_theme") || "light";
+          if (design !== "classic" && design !== "new") design = "new";
+          if (theme !== "dark" && theme !== "light") theme = "light";
+          var root = document.documentElement;
+          root.dataset.design = "new";
+          root.dataset.theme = theme;
+          var bg = theme === "dark" ? "#11151D" : "#EAF0FA";
+          root.style.background = bg;
+          root.style.colorScheme = theme === "dark" ? "dark" : "light";
+          var meta = document.querySelector('meta[name="theme-color"]');
+          if (meta) meta.setAttribute("content", bg);
+        } catch (e) {}
+      })();
+    </script>
     <link rel="icon" href="/favicon.ico" sizes="any" />
     <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png" />
     <link rel="icon" type="image/png" sizes="48x48" href="/favicon-48.png" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-    <meta name="theme-color" content="#e0e5ec" />
+    <meta name="theme-color" content="#EAF0FA" />
     <meta name="description" content="Booblify — real-time messaging" />
 
     <!-- Nunito self-hosted (same origin) — reliable for iOS PWA / offline -->

@@ -1,4 +1,4 @@
-import { formatDateTime, NEU_BG, neu, SHADOW_D, SHADOW_L } from "./shared.js";
+import { formatDateTime, NEU_BG, neu, TEXT, TEXT_MUTED, ACCENT, SCRIM, cardShadow } from "./shared.js";
 
 export default function AnnouncementPopup({ queue, onAck }) {
   if (!queue.length) return null;
@@ -10,7 +10,7 @@ export default function AnnouncementPopup({ queue, onAck }) {
       position: "fixed",
       inset: 0,
       zIndex: 100,
-      background: "rgba(75, 85, 99, 0.25)",
+      background: SCRIM,
       display: "flex",
       alignItems: "center",
       justifyContent: "center",
@@ -30,25 +30,25 @@ export default function AnnouncementPopup({ queue, onAck }) {
           padding: "24px 22px",
           borderRadius: 24,
           background: NEU_BG,
-          boxShadow: `9px 9px 18px ${SHADOW_D}, -9px -9px 18px ${SHADOW_L}`,
+          boxShadow: cardShadow(),
           fontFamily: "'Nunito', sans-serif",
           animation: "fadeUp 0.2s ease both",
         }}
       >
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 8 }}>
-          <span style={{ fontSize: 15, fontWeight: 800, color: "#4b5563" }}>Оголошення</span>
+          <span style={{ fontSize: 15, fontWeight: 800, color: TEXT }}>Оголошення</span>
           {rest > 0 && (
-            <span style={{ fontSize: 11, fontWeight: 700, color: "#9ca3af" }}>ще {rest}</span>
+            <span style={{ fontSize: 11, fontWeight: 700, color: TEXT_MUTED }}>ще {rest}</span>
           )}
         </div>
-        <div style={{ fontSize: 11, fontWeight: 700, color: "#9ca3af" }}>
+        <div style={{ fontSize: 11, fontWeight: 700, color: TEXT_MUTED }}>
           {formatDateTime(current.created_at)}
         </div>
         <div style={{
           overflowY: "auto",
           fontSize: 14,
           fontWeight: 600,
-          color: "#4b5563",
+          color: TEXT,
           lineHeight: 1.5,
           whiteSpace: "pre-wrap",
           wordBreak: "break-word",
@@ -69,7 +69,7 @@ export default function AnnouncementPopup({ queue, onAck }) {
             fontFamily: "'Nunito', sans-serif",
             fontSize: 14,
             fontWeight: 800,
-            color: "#6b8fb5",
+            color: ACCENT,
           }}
         >
           {rest > 0 ? "Далі →" : "Ок"}

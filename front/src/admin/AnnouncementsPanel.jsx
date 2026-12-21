@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { API_URL, authHeaders, formatDateTime, NEU_BG, neu } from "../shared.js";
+import { API_URL, authHeaders, formatDateTime, NEU_BG, neu, TEXT, TEXT_MUTED, ACCENT, ACCENT_PINK } from "../shared.js";
 
 const MAX_LEN = 2000;
 
@@ -68,11 +68,11 @@ export default function AnnouncementsPanel() {
             fontFamily: "'Nunito', sans-serif",
             fontSize: 16,
             fontWeight: 600,
-            color: "#4b5563",
+            color: TEXT,
             lineHeight: 1.5,
           }}
         />
-        <div style={{ textAlign: "right", fontSize: 11, fontWeight: 700, color: tooLong ? "#c084a0" : "#9ca3af" }}>
+        <div style={{ textAlign: "right", fontSize: 11, fontWeight: 700, color: tooLong ? ACCENT_PINK : TEXT_MUTED }}>
           {text.length}/{MAX_LEN}
         </div>
       </div>
@@ -93,26 +93,26 @@ export default function AnnouncementsPanel() {
           fontFamily: "'Nunito', sans-serif",
           fontSize: 14,
           fontWeight: 800,
-          color: "#6b8fb5",
+          color: ACCENT,
         }}
       >
         {sending ? "Надсилання..." : "Надіслати всім →"}
       </button>
 
-      {notice && <div style={{ fontSize: 12, fontWeight: 700, color: "#6b8fb5", textAlign: "center" }}>{notice}</div>}
-      {error && <div style={{ fontSize: 12, fontWeight: 700, color: "#c084a0", textAlign: "center" }}>{error}</div>}
+      {notice && <div style={{ fontSize: 12, fontWeight: 700, color: ACCENT, textAlign: "center" }}>{notice}</div>}
+      {error && <div style={{ fontSize: 12, fontWeight: 700, color: ACCENT_PINK, textAlign: "center" }}>{error}</div>}
 
-      <div style={{ fontSize: 12, fontWeight: 800, color: "#6b8fb5", padding: "4px 4px 0" }}>Історія</div>
+      <div style={{ fontSize: 12, fontWeight: 800, color: ACCENT, padding: "4px 4px 0" }}>Історія</div>
       {list.length === 0 ? (
-        <div style={{ fontSize: 12, fontWeight: 600, color: "#9ca3af", textAlign: "center", padding: "8px 0" }}>
+        <div style={{ fontSize: 12, fontWeight: 600, color: TEXT_MUTED, textAlign: "center", padding: "8px 0" }}>
           Ще не було оголошень
         </div>
       ) : list.map((a) => (
         <div key={a.id} style={{ borderRadius: 16, background: NEU_BG, boxShadow: neu(false, 3, 6), padding: "10px 14px" }}>
-          <div style={{ fontSize: 11, fontWeight: 700, color: "#9ca3af", marginBottom: 4 }}>
+          <div style={{ fontSize: 11, fontWeight: 700, color: TEXT_MUTED, marginBottom: 4 }}>
             {formatDateTime(a.created_at)}{a.created_by ? ` · ${a.created_by}` : ""}
           </div>
-          <div style={{ fontSize: 13, fontWeight: 600, color: "#4b5563", whiteSpace: "pre-wrap", wordBreak: "break-word" }}>
+          <div style={{ fontSize: 13, fontWeight: 600, color: TEXT, whiteSpace: "pre-wrap", wordBreak: "break-word" }}>
             {a.text}
           </div>
         </div>

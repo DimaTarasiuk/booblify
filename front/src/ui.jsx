@@ -1,6 +1,12 @@
 import { useState, useRef, useEffect } from "react";
 import {
   NEU_BG,
+  CHIP_BG,
+  INPUT_BG,
+  TEXT,
+  TEXT_MUTED,
+  TEXT_SECONDARY,
+  ACCENT_PINK,
   SHADOW_D,
   SHADOW_L,
   NAME_ABBR,
@@ -8,13 +14,15 @@ import {
   neu,
   haptic,
   canEditMessage,
+  isNewDesign,
 } from "./shared.js";
+import { currentTokens, getAppearance } from "./theme.js";
 
 export function Avatar({ initials, color }) {
   return (
     <div style={{
       width: 36, height: 36, borderRadius: "50%",
-      background: NEU_BG,
+      background: isNewDesign() ? CHIP_BG : NEU_BG,
       boxShadow: neu(false, 3, 6),
       display: "flex", alignItems: "center", justifyContent: "center",
       flexShrink: 0,
@@ -26,25 +34,36 @@ export function Avatar({ initials, color }) {
   );
 }
 
-export function NeuField({ type = "text", value, onChange, placeholder, onKey, onBlur, autoFocus, min, max, trailing }) {
+export function NeuField({ type = "text", value, onChange, placeholder, onKey, onBlur, autoFocus, min, max, trailing, large = false }) {
   const [visible, setVisible] = useState(false);
+  const [focused, setFocused] = useState(false);
   const isPassword = type === "password";
+  const fresh = isNewDesign();
 
   return (
     <div style={{
       width: "100%",
       display: "flex", alignItems: "center",
-      background: NEU_BG,
+      background: fresh ? INPUT_BG : NEU_BG,
       borderRadius: 50,
-      boxShadow: neu(true, 4, 8),
-      padding: (isPassword || trailing) ? "0 12px 0 20px" : "0 20px",
+      border: fresh ? `1px solid ${focused ? "color-mix(in srgb, var(--primary) 45%, transparent)" : "transparent"}` : "none",
+      boxShadow: fresh && focused
+        ? `inset 4px 4px 8px ${SHADOW_D}, inset -4px -4px 8px ${SHADOW_L}, 0 0 0 3px color-mix(in srgb, var(--primary) 10%, transparent)`
+        : neu(true, large ? 5 : 4, large ? 10 : 8),
+      padding: (isPassword || trailing) ? "0 12px 0 20px" : (large ? "0 24px" : "0 20px"),
+      transition: "box-shadow 180ms ease, border-color 180ms ease",
     }}>
       <input
+        className="neu-field-input"
         type={isPassword && visible ? "text" : type}
         value={value}
         onChange={onChange}
         onKeyDown={onKey}
-        onBlur={onBlur}
+        onFocus={() => setFocused(true)}
+        onBlur={(e) => {
+          setFocused(false);
+          onBlur?.(e);
+        }}
         placeholder={placeholder}
         autoFocus={autoFocus}
         min={min}
@@ -56,9 +75,9 @@ export function NeuField({ type = "text", value, onChange, placeholder, onKey, o
           background: "transparent",
           fontFamily: "'Nunito', sans-serif",
           // 16px+: prevents iOS Safari/PWA auto-zoom on focus
-          fontSize: 16, fontWeight: 600,
-          color: "#4b5563",
-          padding: "14px 0",
+          fontSize: large ? 24 : 16, fontWeight: large ? 500 : 600,
+          color: TEXT,
+          padding: large ? "22px 0" : "14px 0",
           minWidth: 0,
         }}
       />
@@ -74,7 +93,7 @@ export function NeuField({ type = "text", value, onChange, placeholder, onKey, o
             background: "transparent",
             cursor: "pointer",
             padding: "6px 8px",
-            color: "#9ca3af",
+            color: TEXT_MUTED,
             display: "flex",
             alignItems: "center",
             justifyContent: "center",
@@ -115,7 +134,9 @@ export function AppStyles() {
     <style>{`
       * { box-sizing: border-box; margin: 0; padding: 0; }
       body {
-        background: ${NEU_BG};
+        background-color: var(--bg);
+        background-image: var(--wave);
+        color: var(--text);
         font-family: 'Nunito', sans-serif;
       }
       body, input, textarea, button, select {
@@ -176,10 +197,13 @@ export function AppStyles() {
         letter-spacing: 0.02em;
         line-height: 1.35;
       }
+      html[data-design="new"] .booblify-logo {
+        letter-spacing: -0.8px;
+      }
       .booblify-letter {
         display: inline-block;
         transform-origin: 50% 70%;
-        background: linear-gradient(
+        background: var(--logo-gradient, linear-gradient(
           100deg,
           #5b7399 0%,
           #6b8fb5 20%,
@@ -190,13 +214,13 @@ export function AppStyles() {
           #c084a0 76%,
           #6b8fb5 90%,
           #5b7399 100%
-        );
+        ));
         background-size: 300% 100%;
         -webkit-background-clip: text;
         background-clip: text;
         color: transparent;
         -webkit-text-fill-color: transparent;
-        filter: drop-shadow(0 1px 1px rgba(255, 255, 255, 0.9)) drop-shadow(0 1px 2px rgba(107, 143, 181, 0.35));
+        filter: var(--logo-shadow);
         animation:
           booblifyShine 4.5s linear infinite,
           booblifyWave 3.2s ease-in-out infinite;
@@ -264,22 +288,58 @@ export function AppStyles() {
         }
       }
       .neu-press {
-        transition: transform 0.12s ease, box-shadow 0.12s ease, opacity 0.12s ease;
+        transition: transform 0.18s ease, box-shadow 0.18s ease, opacity 0.12s ease;
         -webkit-tap-highlight-color: transparent;
       }
-      .neu-press:active {
+      html[data-design="classic"] .neu-press:active {
         transform: scale(0.97);
         box-shadow: inset 3px 3px 6px ${SHADOW_D}, inset -3px -3px 6px ${SHADOW_L} !important;
+      }
+      @media (hover: hover) and (prefers-reduced-motion: no-preference) {
+        html[data-design="new"] .neu-press:hover {
+          transform: translateY(-2px);
+        }
+      }
+      html[data-design="new"] .neu-press:active {
+        transform: translateY(1px);
+      }
+      @media (prefers-reduced-motion: reduce) {
+        html[data-design="new"] .neu-press:hover,
+        html[data-design="new"] .neu-press:active {
+          transform: none;
+        }
       }
       .neu-press-send:active {
         transform: scale(0.93);
         box-shadow: inset 3px 3px 6px #6e7580, inset -3px -3px 6px #9ea8b3 !important;
+      }
+      html[data-design="new"] .neu-press-send:active {
+        box-shadow: 0 8px 18px var(--shadow) !important;
       }
       .neu-press-soft:active {
         transform: scale(0.96);
         opacity: 0.65;
       }
     `}</style>
+  );
+}
+
+export function GenderIcon({ kind, size = 16 }) {
+  if (kind === "male") {
+    return (
+      <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <circle cx="10" cy="14" r="5" />
+        <path d="M14.2 9.8 20 4" />
+        <path d="M15 4h5v5" />
+      </svg>
+    );
+  }
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <circle cx="12" cy="9" r="5" />
+      <path d="M12 14v7" />
+      <path d="M9 18h6" />
+    </svg>
   );
 }
 
@@ -459,7 +519,7 @@ export function Bubble({ msg, username, mine, palette, initials: initialsProp, a
         willChange: canReply ? "transform" : undefined,
       }}>
         {!isMe && msg.from && (
-          <span style={{ fontSize: 11, color: "#9ca3af", fontWeight: 700, marginBottom: 3, paddingLeft: 4 }}>
+          <span style={{ fontSize: 11, color: TEXT_MUTED, fontWeight: 700, marginBottom: 3, paddingLeft: 4 }}>
             {publicName(msg.from_name, msg.from)}
           </span>
         )}
@@ -473,11 +533,14 @@ export function Bubble({ msg, username, mine, palette, initials: initialsProp, a
           style={{
             padding: "11px 16px",
             borderRadius: isMe ? "18px 18px 4px 18px" : "18px 18px 18px 4px",
-            background: palette?.bg ?? (isMe ? "#ffffff" : "#f5e8ee"),
-            boxShadow: `4px 4px 10px ${palette?.shadow ?? (isMe ? SHADOW_D : "#d9b8c8")}, -4px -4px 10px ${SHADOW_L}`,
+            border: isNewDesign() && getAppearance().theme === "dark" ? "1px solid var(--highlight)" : "none",
+            background: palette?.bg ?? (isMe ? currentTokens().myBubble : currentTokens().theirBubble),
+            boxShadow: isNewDesign()
+              ? neu(false, 4, 10)
+              : `4px 4px 10px ${palette?.shadow ?? (isMe ? SHADOW_D : "#d9b8c8")}, -4px -4px 10px ${SHADOW_L}`,
             fontSize: 16,
             fontWeight: 600,
-            color: "#4b5563",
+            color: TEXT,
             lineHeight: 1.31,
             fontFamily: "'Nunito', sans-serif",
             touchAction: canReply ? "pan-y" : "auto",
@@ -492,17 +555,17 @@ export function Bubble({ msg, username, mine, palette, initials: initialsProp, a
               marginBottom: 8,
               padding: "6px 10px",
               borderRadius: 10,
-              borderLeft: "3px solid #c084a0",
-              background: isMe ? "rgba(192,132,160,0.12)" : "rgba(255,255,255,0.55)",
+              borderLeft: `3px solid ${ACCENT_PINK}`,
+              background: isMe ? "rgba(192,132,160,0.12)" : "var(--highlight)",
               fontSize: 12,
               lineHeight: 1.35,
             }}>
-              <div style={{ fontWeight: 800, color: "#c084a0", marginBottom: 2 }}>
+              <div style={{ fontWeight: 800, color: ACCENT_PINK, marginBottom: 2 }}>
                 {publicName(replyPreview.from_name, replyPreview.from)}
               </div>
               <div style={{
                 fontWeight: 600,
-                color: "#6b7280",
+                color: TEXT_SECONDARY,
                 overflow: "hidden",
                 textOverflow: "ellipsis",
                 whiteSpace: "nowrap",
@@ -515,7 +578,7 @@ export function Bubble({ msg, username, mine, palette, initials: initialsProp, a
           {msg.text}
         </div>
         <span style={{
-          fontSize: 11, color: "#9ca3af", fontWeight: 600,
+          fontSize: 11, color: TEXT_MUTED, fontWeight: 600,
           marginTop: 4, paddingLeft: isMe ? 0 : 4, paddingRight: isMe ? 4 : 0,
         }}>
           {new Date(msg.time).toLocaleTimeString("uk-UA", { hour: "2-digit", minute: "2-digit" })}

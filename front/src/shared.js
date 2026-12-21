@@ -1,4 +1,7 @@
 import { useSyncExternalStore } from "react";
+import { currentTokens, isNewDesign, selectedGradient } from "./theme.js";
+
+export { isNewDesign, selectedGradient };
 
 export const API_URL = (
   import.meta.env.VITE_API_URL ||
@@ -53,14 +56,20 @@ export const clearSession = () => {
   localStorage.removeItem(ROLE_KEY);
 };
 
-export const ONLINE_OFF = "#c5cad3";
-export const ONLINE_OFF_TEXT = "#9ca3af";
-export const ONLINE_DOT_SHADOW = "rgb(224, 229, 236) 0px 0px 0px 1px";
+export const ONLINE_OFF = "var(--online-off, #c5cad3)";
+export const ONLINE_OFF_TEXT = "var(--text-muted)";
+export const ONLINE_DOT_SHADOW = "var(--online-ring) 0px 0px 0px 1px";
 export const NAME_ABBR = "rgb(224, 27, 119)";
 export const NOTIFY_BADGE = "rgb(220 43 126 / 87%)";
 export const GENDER_BUBBLE = {
-  male: { bg: "#dbeafe", shadow: "#a9bfdc" },
-  female: { bg: "#fce7f3", shadow: "#e0b4cc" },
+  get male() {
+    const t = currentTokens();
+    return { bg: t.bubbleMale, shadow: t.bubbleMaleShadow };
+  },
+  get female() {
+    const t = currentTokens();
+    return { bg: t.bubbleFemale, shadow: t.bubbleFemaleShadow };
+  },
 };
 export const onlineColor = (gender) => {
   if (gender === "male") return "rgb(31 131 255 / 93%)";
@@ -81,14 +90,69 @@ export const formatDateTime = (iso, fallback = "") => {
   });
 };
 
-export const NEU_BG = "#e0e5ec";
-export const SHADOW_D = "#b8bec7";
-export const SHADOW_L = "#ffffff";
+export const PAGE_BG = "var(--bg)";
+export const NEU_BG = "var(--card)";
+export const SHADOW_D = "var(--shadow-d)";
+export const SHADOW_L = "var(--shadow-l)";
+export const TEXT = "var(--text)";
+export const TEXT_MUTED = "var(--text-muted)";
+export const TEXT_SECONDARY = "var(--text-secondary)";
+export const CHIP_LABEL = "var(--chip-label)";
+export const ACCENT = "var(--primary)";
+export const ACCENT_PINK = "var(--accent-pink)";
+export const SEND = "var(--send)";
+export const SCRIM = "var(--scrim)";
+export const CHIP_BG = "var(--chip)";
+export const INPUT_BG = "var(--input)";
 
 export const neu = (inset = false, d = 5, b = 10) => {
   const p = inset ? "inset " : "";
+  if (isNewDesign()) {
+    const dist = Math.max(4, Math.round(d * 1.15));
+    const blur = Math.max(12, Math.round(b * 1.35));
+    return `${p}${dist}px ${dist}px ${blur}px ${SHADOW_D}, ${p}-${dist}px -${dist}px ${blur}px ${SHADOW_L}`;
+  }
   return `${p}${d}px ${d}px ${b}px ${SHADOW_D}, ${p}-${d}px -${d}px ${b}px ${SHADOW_L}`;
 };
+
+export const cardShadow = () => (
+  isNewDesign()
+    ? `10px 10px 24px ${SHADOW_D}, -10px -10px 24px ${SHADOW_L}`
+    : `9px 9px 18px ${SHADOW_D}, -9px -9px 18px ${SHADOW_L}`
+);
+
+export function choiceStyle(active, classicActiveColor = ACCENT) {
+  if (isNewDesign()) {
+    return {
+      background: active ? selectedGradient() : CHIP_BG,
+      border: active ? "1px solid transparent" : "1px solid var(--highlight)",
+      boxShadow: active
+        ? "0 7px 16px color-mix(in srgb, var(--primary) 30%, transparent)"
+        : `${neu(false, 4, 10)}, inset 0 1px 0 var(--highlight)`,
+      color: active ? "#ffffff" : CHIP_LABEL,
+    };
+  }
+  return {
+    background: NEU_BG,
+    boxShadow: active ? neu(true, 3, 6) : neu(false, 3, 6),
+    color: active ? classicActiveColor : TEXT_MUTED,
+  };
+}
+
+export function primaryFill(classicColor = ACCENT) {
+  if (isNewDesign()) {
+    return {
+      background: selectedGradient(),
+      color: "#ffffff",
+      boxShadow: "0 10px 24px color-mix(in srgb, var(--primary) 30%, transparent), 0 4px 8px color-mix(in srgb, var(--primary) 15%, transparent)",
+    };
+  }
+  return {
+    background: classicColor,
+    color: "#ffffff",
+    boxShadow: `6px 6px 14px ${SHADOW_D}, -4px -4px 10px ${SHADOW_L}`,
+  };
+}
 
 export function haptic(ms = 12) {
   try {
@@ -97,7 +161,7 @@ export function haptic(ms = 12) {
   }
 }
 
-export const PANE_DIVIDER = "rgba(163, 177, 198, 0.35)";
+export const PANE_DIVIDER = "var(--divider)";
 export const DESKTOP_QUERY = "(min-width: 900px)";
 export const PHONE_QUERY = "(max-width: 480px)";
 

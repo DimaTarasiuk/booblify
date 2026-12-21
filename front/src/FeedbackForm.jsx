@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { API_URL, authHeaders, NEU_BG, neu, SHADOW_D, SHADOW_L } from "./shared.js";
+import { API_URL, authHeaders, NEU_BG, neu, TEXT, TEXT_MUTED, ACCENT, ACCENT_PINK, SCRIM, cardShadow } from "./shared.js";
 
 const MAX_LEN = 2000;
 
@@ -56,7 +56,7 @@ export default function FeedbackForm({ onClose }) {
         position: "fixed",
         inset: 0,
         zIndex: 90,
-        background: "rgba(75, 85, 99, 0.25)",
+        background: SCRIM,
         display: "flex",
         alignItems: "center",
         justifyContent: "center",
@@ -76,19 +76,19 @@ export default function FeedbackForm({ onClose }) {
           padding: "24px 22px",
           borderRadius: 24,
           background: NEU_BG,
-          boxShadow: `9px 9px 18px ${SHADOW_D}, -9px -9px 18px ${SHADOW_L}`,
+          boxShadow: cardShadow(),
           fontFamily: "'Nunito', sans-serif",
           animation: "fadeUp 0.2s ease both",
         }}
       >
-        <span style={{ fontSize: 15, fontWeight: 800, color: "#4b5563" }}>Фідбек</span>
+        <span style={{ fontSize: 15, fontWeight: 800, color: TEXT }}>Фідбек</span>
 
         {sent ? (
           <>
-            <div style={{ fontSize: 14, fontWeight: 600, color: "#4b5563", lineHeight: 1.5 }}>
+            <div style={{ fontSize: 14, fontWeight: 600, color: TEXT, lineHeight: 1.5 }}>
               Дякуємо! Ваш відгук надіслано.
             </div>
-            <button type="button" className="neu-press" onClick={onClose} style={buttonStyle("#6b8fb5", false)}>
+            <button type="button" className="neu-press" onClick={onClose} style={buttonStyle(ACCENT, false)}>
               Ок
             </button>
           </>
@@ -110,20 +110,20 @@ export default function FeedbackForm({ onClose }) {
                   fontFamily: "'Nunito', sans-serif",
                   fontSize: 16,
                   fontWeight: 600,
-                  color: "#4b5563",
+                  color: TEXT,
                   lineHeight: 1.5,
                 }}
               />
-              <div style={{ textAlign: "right", fontSize: 11, fontWeight: 700, color: tooLong ? "#c084a0" : "#9ca3af" }}>
+              <div style={{ textAlign: "right", fontSize: 11, fontWeight: 700, color: tooLong ? ACCENT_PINK : TEXT_MUTED }}>
                 {text.length}/{MAX_LEN}
               </div>
             </div>
-            {error && <div style={{ fontSize: 12, fontWeight: 700, color: "#c084a0", textAlign: "center" }}>{error}</div>}
+            {error && <div style={{ fontSize: 12, fontWeight: 700, color: ACCENT_PINK, textAlign: "center" }}>{error}</div>}
             <div style={{ display: "flex", gap: 10 }}>
-              <button type="button" className="neu-press" onClick={onClose} style={buttonStyle("#9ca3af", false)}>
+              <button type="button" className="neu-press" onClick={onClose} style={buttonStyle(TEXT_MUTED, false)}>
                 Скасувати
               </button>
-              <button type="button" className="neu-press" onClick={send} disabled={disabled} style={buttonStyle("#6b8fb5", disabled)}>
+              <button type="button" className="neu-press" onClick={send} disabled={disabled} style={buttonStyle(ACCENT, disabled)}>
                 {sending ? "..." : "Надіслати"}
               </button>
             </div>
