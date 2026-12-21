@@ -1,10 +1,6 @@
 import { useEffect, useState } from "react";
-import { API_URL, authHeaders, formatDateTime, NEU_BG, neu, onlineColor } from "../shared.js";
+import { API_URL, authHeaders, formatDateTime, NEU_BG, neu, onlineColor, TEXT, TEXT_MUTED, ACCENT, ACCENT_PINK } from "../shared.js";
 
-const ACCENT = "#6b8fb5";
-const PINK = "#c084a0";
-const MUTED = "#9ca3af";
-const TEXT = "#4b5563";
 
 const PLATFORM_ORDER = [
   { key: "web", label: "web" },
@@ -76,21 +72,21 @@ function personMeta(p, kind) {
 function DetailList({ items, kind, loading, error }) {
   if (loading) {
     return (
-      <div style={{ padding: "12px 4px", fontSize: 12, fontWeight: 600, color: MUTED }}>
+      <div style={{ padding: "12px 4px", fontSize: 12, fontWeight: 600, color: TEXT_MUTED }}>
         Завантаження...
       </div>
     );
   }
   if (error) {
     return (
-      <div style={{ padding: "12px 4px", fontSize: 12, fontWeight: 700, color: PINK }}>
+      <div style={{ padding: "12px 4px", fontSize: 12, fontWeight: 700, color: ACCENT_PINK }}>
         {error}
       </div>
     );
   }
   if (!items.length) {
     return (
-      <div style={{ padding: "12px 4px", fontSize: 12, fontWeight: 600, color: MUTED }}>
+      <div style={{ padding: "12px 4px", fontSize: 12, fontWeight: 600, color: TEXT_MUTED }}>
         Порожньо
       </div>
     );
@@ -121,7 +117,7 @@ function DetailList({ items, kind, loading, error }) {
               {personLabel(p, kind)}
             </span>
             {meta && (
-              <span style={{ fontSize: 11, fontWeight: 700, color: MUTED, flexShrink: 0 }}>
+              <span style={{ fontSize: 11, fontWeight: 700, color: TEXT_MUTED, flexShrink: 0 }}>
                 {meta}
               </span>
             )}
@@ -158,7 +154,7 @@ function MetricRow({ label, value, open, onToggle, children, expandable = true }
       </div>
       {expandable ? (
         <span style={{
-          fontSize: 12, fontWeight: 800, color: MUTED, width: 14, textAlign: "center",
+          fontSize: 12, fontWeight: 800, color: TEXT_MUTED, width: 14, textAlign: "center",
           transform: open ? "rotate(90deg)" : "none",
           transition: "transform 0.15s ease",
         }}>›</span>
@@ -468,7 +464,7 @@ export default function StatsPanel({ wide = false }) {
       }}>
         {header}
         {error && (
-          <div style={{ fontSize: 12, fontWeight: 700, color: PINK, textAlign: "center" }}>{error}</div>
+          <div style={{ fontSize: 12, fontWeight: 700, color: ACCENT_PINK, textAlign: "center" }}>{error}</div>
         )}
         {content}
       </div>
@@ -479,7 +475,7 @@ export default function StatsPanel({ wide = false }) {
     <div style={{ display: "flex", flexDirection: "column", gap: 14, paddingTop: 8 }}>
       {header}
       {error && (
-        <div style={{ fontSize: 12, fontWeight: 700, color: PINK, textAlign: "center" }}>{error}</div>
+        <div style={{ fontSize: 12, fontWeight: 700, color: ACCENT_PINK, textAlign: "center" }}>{error}</div>
       )}
       {content}
     </div>

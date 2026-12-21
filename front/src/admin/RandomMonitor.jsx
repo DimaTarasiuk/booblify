@@ -7,6 +7,11 @@ import {
   NEU_BG,
   neu,
   onlineColor,
+  TEXT,
+  TEXT_MUTED,
+  TEXT_SECONDARY,
+  ACCENT,
+  ACCENT_PINK,
 } from "../shared.js";
 import { Avatar, Bubble } from "../ui.jsx";
 
@@ -186,7 +191,7 @@ export default function RandomMonitor({ wide = false }) {
                 cursor: "pointer",
                 fontFamily: "'Nunito', sans-serif",
                 fontSize: 11, fontWeight: 800,
-                color: active ? "#6b8fb5" : "#9ca3af",
+                color: active ? ACCENT : TEXT_MUTED,
               }}
             >
               {tab.label}
@@ -207,7 +212,7 @@ export default function RandomMonitor({ wide = false }) {
               background: NEU_BG, boxShadow: neu(false, 3, 6),
               cursor: deleting ? "default" : "pointer",
               fontFamily: "'Nunito', sans-serif",
-              fontSize: 12, fontWeight: 800, color: "#c084a0",
+              fontSize: 12, fontWeight: 800, color: ACCENT_PINK,
               opacity: deleting ? 0.7 : 1,
             }}
           >
@@ -217,18 +222,18 @@ export default function RandomMonitor({ wide = false }) {
       )}
 
       {error && (
-        <div style={{ fontSize: 12, fontWeight: 700, color: "#c084a0", textAlign: "center", padding: "0 8px" }}>
+        <div style={{ fontSize: 12, fontWeight: 700, color: ACCENT_PINK, textAlign: "center", padding: "0 8px" }}>
           {error}
         </div>
       )}
 
       <div style={{ flex: 1, overflowY: "auto", padding: wide ? "8px 12px 12px" : "4px 0 0", minHeight: 0 }}>
         {loading ? (
-          <div style={{ textAlign: "center", fontSize: 13, fontWeight: 600, color: "#9ca3af", marginTop: 24 }}>
+          <div style={{ textAlign: "center", fontSize: 13, fontWeight: 600, color: TEXT_MUTED, marginTop: 24 }}>
             Завантаження...
           </div>
         ) : sessions.length === 0 ? (
-          <div style={{ textAlign: "center", fontSize: 13, fontWeight: 600, color: "#9ca3af", marginTop: 24 }}>
+          <div style={{ textAlign: "center", fontSize: 13, fontWeight: 600, color: TEXT_MUTED, marginTop: 24 }}>
             Немає чатів
           </div>
         ) : sessions.map((s) => {
@@ -258,22 +263,22 @@ export default function RandomMonitor({ wide = false }) {
                 }}
               >
                 <div style={{ display: "flex", justifyContent: "space-between", gap: 8 }}>
-                  <span style={{ fontSize: 13, fontWeight: 800, color: "#4b5563" }}>
+                  <span style={{ fontSize: 13, fontWeight: 800, color: TEXT }}>
                     #{s.id} · {guestTitle(s.guest_a)} × {guestTitle(s.guest_b)}
                   </span>
                   <span style={{
                     fontSize: 10, fontWeight: 800, flexShrink: 0,
-                    color: isLive ? onlineColor("male") : "#9ca3af",
+                    color: isLive ? onlineColor("male") : TEXT_MUTED,
                   }}>
                     {isLive ? "● live" : "ended"}
                   </span>
                 </div>
-                <div style={{ fontSize: 11, fontWeight: 600, color: "#9ca3af" }}>
+                <div style={{ fontSize: 11, fontWeight: 600, color: TEXT_MUTED }}>
                   {formatDateTime(s.last_message_at || s.created_at)} · {s.message_count} пов.
                 </div>
                 {s.last_text && (
                   <div style={{
-                    fontSize: 12, fontWeight: 600, color: "#6b7280",
+                    fontSize: 12, fontWeight: 600, color: TEXT_SECONDARY,
                     overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap",
                   }}>
                     {s.last_text}
@@ -293,7 +298,7 @@ export default function RandomMonitor({ wide = false }) {
                     background: NEU_BG, boxShadow: neu(false, 3, 6),
                     cursor: deleting ? "default" : "pointer",
                     fontFamily: "'Nunito', sans-serif",
-                    fontSize: 14, fontWeight: 800, color: "#c084a0",
+                    fontSize: 14, fontWeight: 800, color: ACCENT_PINK,
                   }}
                 >✕</button>
               )}
@@ -311,7 +316,7 @@ export default function RandomMonitor({ wide = false }) {
       ...(wide ? {} : { marginTop: 12 }),
     }}>
       {detailLoading && !detail ? (
-        <div style={{ textAlign: "center", fontSize: 13, fontWeight: 600, color: "#9ca3af", marginTop: 24 }}>
+        <div style={{ textAlign: "center", fontSize: 13, fontWeight: 600, color: TEXT_MUTED, marginTop: 24 }}>
           Завантаження чату...
         </div>
       ) : detail ? (
@@ -328,7 +333,7 @@ export default function RandomMonitor({ wide = false }) {
                 onClick={() => { setSelectedId(null); setDetail(null); }}
                 style={{
                   border: "none", background: "transparent", cursor: "pointer",
-                  fontFamily: "'Nunito', sans-serif", fontSize: 12, fontWeight: 700, color: "#9ca3af",
+                  fontFamily: "'Nunito', sans-serif", fontSize: 12, fontWeight: 700, color: TEXT_MUTED,
                 }}
               >←</button>
             )}
@@ -337,12 +342,12 @@ export default function RandomMonitor({ wide = false }) {
               color={onlineColor(detail.session.guest_a.gender)}
             />
             <div style={{ minWidth: 0, flex: 1 }}>
-              <div style={{ fontSize: 14, fontWeight: 800, color: "#4b5563" }}>
+              <div style={{ fontSize: 14, fontWeight: 800, color: TEXT }}>
                 #{detail.session.id} · {guestTitle(detail.session.guest_a)} × {guestTitle(detail.session.guest_b)}
               </div>
               <div style={{
                 fontSize: 11, fontWeight: 700,
-                color: detail.session.status === "active" ? onlineColor("male") : "#9ca3af",
+                color: detail.session.status === "active" ? onlineColor("male") : TEXT_MUTED,
               }}>
                 {detail.session.status === "active" ? "● Активний чат · лише перегляд" : "Завершений · лише перегляд"}
               </div>
@@ -358,7 +363,7 @@ export default function RandomMonitor({ wide = false }) {
                   background: NEU_BG, boxShadow: neu(false, 3, 6),
                   cursor: deleting ? "default" : "pointer",
                   fontFamily: "'Nunito', sans-serif",
-                  fontSize: 12, fontWeight: 800, color: "#c084a0",
+                  fontSize: 12, fontWeight: 800, color: ACCENT_PINK,
                   flexShrink: 0,
                 }}
               >
@@ -368,7 +373,7 @@ export default function RandomMonitor({ wide = false }) {
           </div>
           <div style={{ flex: 1, overflowY: "auto", padding: "12px 14px", minHeight: wide ? 0 : 280 }}>
             {(detail.messages || []).length === 0 ? (
-              <div style={{ textAlign: "center", fontSize: 12, fontWeight: 600, color: "#9ca3af", marginTop: 20 }}>
+              <div style={{ textAlign: "center", fontSize: 12, fontWeight: 600, color: TEXT_MUTED, marginTop: 20 }}>
                 Повідомлень ще немає
               </div>
             ) : (detail.messages || []).map((m) => (
@@ -394,7 +399,7 @@ export default function RandomMonitor({ wide = false }) {
         {selectedId ? chatPane : (
           <div style={{
             flex: 1, display: "flex", alignItems: "center", justifyContent: "center",
-            fontSize: 13, fontWeight: 600, color: "#9ca3af", padding: 24, textAlign: "center",
+            fontSize: 13, fontWeight: 600, color: TEXT_MUTED, padding: 24, textAlign: "center",
           }}>
             Оберіть random-чат зі списку
           </div>
