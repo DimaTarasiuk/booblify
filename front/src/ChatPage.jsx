@@ -1121,7 +1121,7 @@ function ChatRow({ chat, online, active, onOpen, onHide, vault, onUnhide, onDism
 
 function ConversationsScreen({
   onOpen, onlineUsers, chats, isHead, adminUsers, onOpenUser, onAdminUsersChanged,
-  feedbackUnread = 0, feedbackTick = 0, onFeedbackSeen, activeChatId = null,
+  feedbackUnread = 0, feedbackTick = 0, statsLive = 0, onFeedbackSeen, activeChatId = null,
   statsInMain = false, randomInMain = false, listMode = "chats", onListModeChange,
   vault = false, onUnlock, onLock, onHide, onUnhide, onDismiss,
 }) {
@@ -1311,7 +1311,7 @@ function ConversationsScreen({
               stats відкрито праворуч →
             </div>
           ) : (
-            <StatsPanel />
+            <StatsPanel liveKey={statsLive} />
           )
         ) : listMode === "random" ? (
           randomInMain ? (
@@ -1516,6 +1516,7 @@ export default function ChatPage({ onOpenRandom }) {
   const [announcements, setAnnouncements] = useState([]);
   const [feedbackUnread, setFeedbackUnread] = useState(0);
   const [feedbackTick, setFeedbackTick] = useState(0);
+  const [statsLive, setStatsLive] = useState(0);
   const [authNotice, setAuthNotice] = useState("");
   const [profileHint, setProfileHint] = useState(
     () => localStorage.getItem(PROFILE_HINT_KEY) !== "1"
@@ -1748,11 +1749,17 @@ export default function ChatPage({ onOpenRandom }) {
           setFeedbackTick((n) => n + 1);
           return;
         }
+        if (data.type === "random_stats") {
+          setStatsLive((n) => n + 1);
+          return;
+        }
         if (data.type === "presence_snapshot" && Array.isArray(data.online)) {
           setOnlineUsers(new Set(data.online));
+          setStatsLive((n) => n + 1);
           return;
         }
         if (data.type === "presence" && data.user) {
+          setStatsLive((n) => n + 1);
           setOnlineUsers(prev => {
             const next = new Set(prev);
             if (data.online) next.add(data.user);
@@ -2489,6 +2496,7 @@ export default function ChatPage({ onOpenRandom }) {
       onAdminUsersChanged={loadAdminUsers}
       feedbackUnread={feedbackUnread}
       feedbackTick={feedbackTick}
+      statsLive={statsLive}
       onFeedbackSeen={markFeedbackRead}
       activeChatId={activeChat?.id ?? null}
       statsInMain={statsInMain}
@@ -2806,7 +2814,7 @@ export default function ChatPage({ onOpenRandom }) {
             }}>
               {activeChat
                 ? <>{chatHeader}{chatBody}</>
-                : statsInMain ? <StatsPanel wide />
+                : statsInMain ? <StatsPanel wide liveKey={statsLive} />
                 : randomInMain ? <RandomMonitor wide />
                 : emptyPane}
             </section>

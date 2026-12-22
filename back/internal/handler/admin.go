@@ -8,6 +8,7 @@ import (
 	"os"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 
 	"chat.com/internal/domain"
@@ -22,6 +23,10 @@ type AdminHandler struct {
 	random    *service.RandomService
 	hub       *ws.Hub
 	randomHub *ws.RandomHub
+
+	statsNotifyMu      sync.Mutex
+	statsNotifyRunning bool
+	statsNotifyPending bool
 }
 
 func NewAdmin(svc *service.AdminService, random *service.RandomService, hub *ws.Hub, randomHub *ws.RandomHub) *AdminHandler {
@@ -98,7 +103,6 @@ func (h *AdminHandler) Kick(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, map[string]string{"status": "ok"})
 }
 
-// randomConnectedTTL: connections fresher than this count as online for stats.
 const randomConnectedTTL = 3 * time.Minute
 
 func (h *AdminHandler) randomConnected(ctx context.Context) []string {
@@ -110,6 +114,55 @@ func (h *AdminHandler) randomConnected(ctx context.Context) []string {
 		return []string{}
 	}
 	return ids
+}
+
+func (h *AdminHandler) NotifyRandomStats() {
+	if h == nil || h.hub == nil || h.svc == nil {
+		return
+	}
+	h.statsNotifyMu.Lock()
+	if h.statsNotifyRunning {
+		h.statsNotifyPending = true
+		h.statsNotifyMu.Unlock()
+		return
+	}
+	h.statsNotifyRunning = true
+	h.statsNotifyMu.Unlock()
+	go h.runRandomStatsNotify()
+}
+
+func (h *AdminHandler) runRandomStatsNotify() {
+	for {
+		h.publishRandomStats()
+		h.statsNotifyMu.Lock()
+		if !h.statsNotifyPending {
+			h.statsNotifyRunning = false
+			h.statsNotifyMu.Unlock()
+			return
+		}
+		h.statsNotifyPending = false
+		h.statsNotifyMu.Unlock()
+	}
+}
+
+func (h *AdminHandler) publishRandomStats() {
+	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
+	defer cancel()
+
+	stats, err := h.svc.Stats(ctx, h.hub.OnlineUserIDs(), h.randomConnected(ctx))
+	if err != nil {
+		return
+	}
+	payload, err := json.Marshal(map[string]any{
+		"type":       "random_stats",
+		"waiting":    stats.Random.Waiting,
+		"online_now": stats.Random.OnlineNow,
+		"total":      stats.Random.Total,
+	})
+	if err != nil {
+		return
+	}
+	h.hub.BroadcastPresenceHeads(payload)
 }
 
 func (h *AdminHandler) Stats(w http.ResponseWriter, r *http.Request) {
@@ -416,10 +469,10 @@ func (h *AdminHandler) SetAppVersion(w http.ResponseWriter, r *http.Request) {
 	}
 	if h.hub != nil {
 		if payload, err := json.Marshal(map[string]any{
-			"type":     "app_update",
-			"build":    v.Build,
-			"version":  v.Version,
-			"apk_url":  v.ApkURL,
+			"type":    "app_update",
+			"build":   v.Build,
+			"version": v.Version,
+			"apk_url": v.ApkURL,
 		}); err == nil {
 			h.hub.BroadcastPresence(payload)
 		}
@@ -427,7 +480,6 @@ func (h *AdminHandler) SetAppVersion(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, v)
 }
 
-// AppVersionAuth allows CI APP_VERSION_TOKEN or a head JWT.
 func (h *AdminHandler) AppVersionAuth(auth *AuthHandler) func(http.Handler) http.Handler {
 	token := strings.TrimSpace(os.Getenv("APP_VERSION_TOKEN"))
 	return func(next http.Handler) http.Handler {

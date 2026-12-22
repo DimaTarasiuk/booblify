@@ -397,5 +397,5 @@ func (h *ConversationHandler) ServePresence(w http.ResponseWriter, r *http.Reque
 	}
 
 	platform := domain.NormalizeClientPlatform(r.URL.Query().Get("platform"))
-	h.hub.ServePresence(w, r, user.ID, user.Username, platform)
+	h.hub.ServePresence(w, r, user.ID, user.Username, platform, user.Role)
 }

@@ -186,7 +186,6 @@ func (s *ConversationService) Send(ctx context.Context, userID int64, username s
 		if replyConvID != convID {
 			return domain.Message{}, domain.Conversation{}, ErrForbidden
 		}
-		// Reply only to the other person's messages
 		if isAuthor(reply, userID) {
 			return domain.Message{}, domain.Conversation{}, ErrForbidden
 		}

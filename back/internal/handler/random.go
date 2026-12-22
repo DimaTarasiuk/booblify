@@ -24,13 +24,24 @@ func GuestFromContext(ctx context.Context) (string, bool) {
 }
 
 type RandomHandler struct {
-	svc    *service.RandomService
-	hub    *ws.RandomHub
-	secret string
+	svc      *service.RandomService
+	hub      *ws.RandomHub
+	secret   string
+	onChange func()
 }
 
 func NewRandom(svc *service.RandomService, hub *ws.RandomHub, secret string) *RandomHandler {
 	return &RandomHandler{svc: svc, hub: hub, secret: secret}
+}
+
+func (h *RandomHandler) SetOnChange(fn func()) {
+	h.onChange = fn
+}
+
+func (h *RandomHandler) changed() {
+	if h.onChange != nil {
+		h.onChange()
+	}
 }
 
 func (h *RandomHandler) notify(guestID string, v any) {
@@ -106,11 +117,13 @@ func (h *RandomHandler) Search(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if match == nil {
+		h.changed()
 		writeJSON(w, http.StatusOK, randomSearchResponse{Status: "waiting"})
 		return
 	}
 
 	h.notify(match.Mine.PeerID, map[string]any{"type": "matched", "session": match.Peer})
+	h.changed()
 	writeJSON(w, http.StatusOK, randomSearchResponse{Status: "matched", Session: &match.Mine})
 }
 
@@ -120,6 +133,7 @@ func (h *RandomHandler) Cancel(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusInternalServerError, "internal server error")
 		return
 	}
+	h.changed()
 	writeJSON(w, http.StatusOK, map[string]string{"status": "ok"})
 }
 
@@ -129,6 +143,7 @@ func (h *RandomHandler) Skip(w http.ResponseWriter, r *http.Request) {
 	switch {
 	case err == nil:
 		h.notifyPeerLeft(sess)
+		h.changed()
 	case !errors.Is(err, service.ErrNoActiveSession):
 		writeError(w, http.StatusInternalServerError, "internal server error")
 		return
@@ -217,6 +232,7 @@ func (h *RandomHandler) GuestGone(guestID string) {
 	case !errors.Is(err, service.ErrNoActiveSession):
 		log.Printf("random leave %s: %v", guestID, err)
 	}
+	h.changed()
 }
 
 func (h *RandomHandler) guestID(token string) (string, bool) {

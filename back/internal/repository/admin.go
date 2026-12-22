@@ -460,7 +460,6 @@ func (r *AdminRepository) LoginsTodayList(ctx context.Context, platform string, 
 	return out, rows.Err()
 }
 
-// LoginsPlatformList returns distinct users who ever used the platform; Today marks Kyiv-today.
 func (r *AdminRepository) LoginsPlatformList(ctx context.Context, platform string, limit int) ([]domain.StatsPerson, error) {
 	if limit <= 0 || limit > 500 {
 		limit = 200

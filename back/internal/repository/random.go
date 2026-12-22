@@ -167,9 +167,6 @@ func (r *RandomRepository) PruneQueue(ctx context.Context, keep []string, queued
 	return err
 }
 
-// PruneAbandonedSessions ends active chats where neither guest is connected
-// and the session has been idle since before idleBefore (covers server restarts
-// that drop reconnect grace timers).
 func (r *RandomRepository) PruneAbandonedSessions(ctx context.Context, keep []string, idleBefore time.Time) (int64, error) {
 	if keep == nil {
 		keep = []string{}

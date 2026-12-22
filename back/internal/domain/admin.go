@@ -31,19 +31,19 @@ type MessageStats struct {
 }
 
 type LoginsToday struct {
-	Web         int `json:"web"`
-	PWAIOS      int `json:"pwa-ios"`
-	PWAAndroid  int `json:"pwa-android"`
-	IOS         int `json:"ios"`
-	Android     int `json:"android"`
-	Windows     int `json:"windows"`
-	Mac         int `json:"mac"`
+	Web        int `json:"web"`
+	PWAIOS     int `json:"pwa-ios"`
+	PWAAndroid int `json:"pwa-android"`
+	IOS        int `json:"ios"`
+	Android    int `json:"android"`
+	Windows    int `json:"windows"`
+	Mac        int `json:"mac"`
 }
 
 type RandomLiveStats struct {
 	Waiting   int `json:"waiting"`
 	OnlineNow int `json:"online_now"`
-	Total     int `json:"total"` // alias of online_now (waiting + active chatting)
+	Total     int `json:"total"`
 }
 
 type Stats struct {
@@ -56,7 +56,6 @@ type Stats struct {
 	Random        RandomLiveStats `json:"random"`
 }
 
-// StatsPerson is a row in stats drill-down lists.
 type StatsPerson struct {
 	Username   string     `json:"username,omitempty"`
 	Gender     string     `json:"gender"`
@@ -67,11 +66,10 @@ type StatsPerson struct {
 	Age        string     `json:"age,omitempty"`
 	SeekGender string     `json:"seek_gender,omitempty"`
 	SeekAge    string     `json:"seek_age,omitempty"`
-	Status     string     `json:"status,omitempty"` // waiting | chatting | today
+	Status     string     `json:"status,omitempty"`
 	Today      bool       `json:"today,omitempty"`
 }
 
-// ValidClientPlatforms are accepted values for presence ?platform=.
 var ValidClientPlatforms = map[string]bool{
 	"web":         true,
 	"pwa-ios":     true,
@@ -102,7 +100,6 @@ type UserCard struct {
 	MessagesCount int  `json:"messages_count"`
 }
 
-// AppVersion is the latest Android APK clients should offer to install.
 type AppVersion struct {
 	Build   int    `json:"build"`
 	Version string `json:"version"`

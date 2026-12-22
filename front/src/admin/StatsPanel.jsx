@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { API_URL, authHeaders, formatDateTime, NEU_BG, neu, onlineColor, TEXT, TEXT_MUTED, ACCENT, ACCENT_PINK } from "../shared.js";
 
 
@@ -231,17 +231,21 @@ function Section({ title, children }) {
   );
 }
 
-export default function StatsPanel({ wide = false }) {
+export default function StatsPanel({ wide = false, liveKey = 0 }) {
   const [stats, setStats] = useState(null);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
   const [reloadKey, setReloadKey] = useState(0);
   const [openKey, setOpenKey] = useState(null);
   const [detail, setDetail] = useState({ items: [], loading: false, error: "" });
+  const statsRef = useRef(null);
+  const detailReq = useRef({ openKey: null, reloadKey: 0 });
+  statsRef.current = stats;
 
   useEffect(() => {
     let cancelled = false;
-    setLoading(true);
+    const silent = statsRef.current != null;
+    if (!silent) setLoading(true);
     fetchJSON("/api/admin/stats")
       .then((data) => {
         if (cancelled) return;
@@ -249,7 +253,7 @@ export default function StatsPanel({ wide = false }) {
         setError("");
       })
       .catch((err) => {
-        if (!cancelled) {
+        if (!cancelled && !silent) {
           const detail = err?.message && err.message !== "Failed to fetch"
             ? err.message
             : "";
@@ -259,10 +263,10 @@ export default function StatsPanel({ wide = false }) {
         }
       })
       .finally(() => {
-        if (!cancelled) setLoading(false);
+        if (!cancelled && !silent) setLoading(false);
       });
     return () => { cancelled = true; };
-  }, [reloadKey]);
+  }, [reloadKey, liveKey]);
 
   useEffect(() => {
     if (!openKey) {
@@ -270,20 +274,22 @@ export default function StatsPanel({ wide = false }) {
       return undefined;
     }
     let cancelled = false;
+    const silent = detailReq.current.openKey === openKey && detailReq.current.reloadKey === reloadKey;
+    detailReq.current = { openKey, reloadKey };
     const [kind, platform] = openKey.split("|");
     const q = new URLSearchParams({ kind });
     if (platform) q.set("platform", platform);
-    setDetail({ items: [], loading: true, error: "" });
+    if (!silent) setDetail({ items: [], loading: true, error: "" });
     fetchJSON(`/api/admin/stats/detail?${q}`)
       .then((data) => {
         if (cancelled) return;
         setDetail({ items: Array.isArray(data) ? data : [], loading: false, error: "" });
       })
       .catch(() => {
-        if (!cancelled) setDetail({ items: [], loading: false, error: "Не вдалося завантажити" });
+        if (!cancelled && !silent) setDetail({ items: [], loading: false, error: "Не вдалося завантажити" });
       });
     return () => { cancelled = true; };
-  }, [openKey, reloadKey]);
+  }, [openKey, reloadKey, liveKey]);
 
   const load = () => setReloadKey((k) => k + 1);
 

@@ -83,6 +83,12 @@ func main() {
 	go recordOnlineSnapshots(ctx, adminSvc, hub)
 
 	var randomH *handler.RandomHandler
+	var adminH *handler.AdminHandler
+	notifyRandomStats := func() {
+		if adminH != nil {
+			adminH.NotifyRandomStats()
+		}
+	}
 	randomHub := ws.NewRandomHub(
 		originChecker(allowedOrigins),
 		randomReconnectGrace,
@@ -92,13 +98,14 @@ func main() {
 			if err := randomSvc.UpsertConnection(c, guestID); err != nil {
 				log.Printf("random upsert connection %s: %v", guestID, err)
 			}
+			notifyRandomStats()
 		},
 		func(guestID string) {
 			randomH.GuestGone(guestID)
 		},
 	)
 	randomH = handler.NewRandom(randomSvc, randomHub, secret)
-	go pruneRandomQueue(ctx, randomSvc, randomHub)
+	randomH.SetOnChange(notifyRandomStats)
 
 	r := chi.NewRouter()
 	r.Use(cors.Handler(cors.Options{
@@ -110,7 +117,8 @@ func main() {
 
 	authH := handler.NewAuth(authSvc, secret, hub)
 	chatH := handler.NewConversation(chatSvc, hub)
-	adminH := handler.NewAdmin(adminSvc, randomSvc, hub, randomHub)
+	adminH = handler.NewAdmin(adminSvc, randomSvc, hub, randomHub)
+	go pruneRandomQueue(ctx, randomSvc, randomHub, notifyRandomStats)
 
 	r.Get("/health", func(w http.ResponseWriter, _ *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
@@ -307,7 +315,7 @@ func recordOnlineSnapshots(ctx context.Context, svc *service.AdminService, hub *
 
 const randomReconnectGrace = 90 * time.Second
 
-func pruneRandomQueue(ctx context.Context, svc *service.RandomService, hub *ws.RandomHub) {
+func pruneRandomQueue(ctx context.Context, svc *service.RandomService, hub *ws.RandomHub, notify func()) {
 	ticker := time.NewTicker(1 * time.Minute)
 	defer ticker.Stop()
 	startup := true
@@ -331,7 +339,6 @@ func pruneRandomQueue(ctx context.Context, svc *service.RandomService, hub *ws.R
 			connected = local
 		}
 
-		// Skip queue rows younger than reconnect grace (Start → WS race).
 		queueCutoff := now.Add(-randomReconnectGrace)
 		if err := svc.PruneQueue(pruneCtx, connected, queueCutoff); err != nil {
 			log.Printf("random queue prune failed: %v", err)
@@ -339,7 +346,7 @@ func pruneRandomQueue(ctx context.Context, svc *service.RandomService, hub *ws.R
 
 		idleBefore := now.Add(-randomReconnectGrace)
 		if startup {
-			idleBefore = now // end all abandoned actives immediately after restart
+			idleBefore = now
 			startup = false
 		}
 		n, err := svc.PruneAbandonedSessions(pruneCtx, connected, idleBefore)
@@ -347,6 +354,9 @@ func pruneRandomQueue(ctx context.Context, svc *service.RandomService, hub *ws.R
 			log.Printf("random session prune failed: %v", err)
 		} else if n > 0 {
 			log.Printf("random session prune: ended %d abandoned active session(s)", n)
+		}
+		if notify != nil {
+			notify()
 		}
 	}
 	run()

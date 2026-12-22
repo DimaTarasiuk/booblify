@@ -40,6 +40,7 @@ type Client struct {
 	username       string
 	guestID        string
 	platform       string
+	role           string
 }
 
 type onlineSnapshot struct {
@@ -48,19 +49,19 @@ type onlineSnapshot struct {
 }
 
 type Hub struct {
-	upgrader    websocket.Upgrader
-	clients     map[*Client]bool
-	online      map[int64]int
-	// presenceOnline counts /ws/presence sockets only (opens track this, not chat WS).
-	presenceOnline map[int64]int
-	names          map[int64]string
-	broadcast      chan envelope
-	notifyUser     chan userEnvelope
-	kickUser       chan userEnvelope
-	presenceAll    chan []byte
-	onlineReq      chan chan onlineSnapshot
-	register       chan *Client
-	unregister     chan *Client
+	upgrader          websocket.Upgrader
+	clients           map[*Client]bool
+	online            map[int64]int
+	presenceOnline    map[int64]int
+	names             map[int64]string
+	broadcast         chan envelope
+	notifyUser        chan userEnvelope
+	kickUser          chan userEnvelope
+	presenceAll       chan []byte
+	presenceHeads     chan []byte
+	onlineReq         chan chan onlineSnapshot
+	register          chan *Client
+	unregister        chan *Client
 	onPresenceConnect func(userID int64, platform string)
 	onOffline         func(userID int64)
 	appUpdate         func() map[string]any
@@ -80,6 +81,7 @@ func NewHub(checkOrigin func(r *http.Request) bool, onPresenceConnect func(userI
 		notifyUser:        make(chan userEnvelope, 100),
 		kickUser:          make(chan userEnvelope, 16),
 		presenceAll:       make(chan []byte, 16),
+		presenceHeads:     make(chan []byte, 16),
 		onlineReq:         make(chan chan onlineSnapshot, 16),
 		register:          make(chan *Client, 64),
 		unregister:        make(chan *Client, 64),
@@ -88,7 +90,6 @@ func NewHub(checkOrigin func(r *http.Request) bool, onPresenceConnect func(userI
 	}
 }
 
-// SetAppUpdateProvider supplies the current app_update object for presence snapshots.
 func (h *Hub) SetAppUpdateProvider(fn func() map[string]any) {
 	h.appUpdate = fn
 }
@@ -116,6 +117,10 @@ func (h *Hub) KickUser(userID int64, reason string) {
 
 func (h *Hub) BroadcastPresence(payload []byte) {
 	h.presenceAll <- payload
+}
+
+func (h *Hub) BroadcastPresenceHeads(payload []byte) {
+	h.presenceHeads <- payload
 }
 
 func (h *Hub) BroadcastTo(conversationID int64, message []byte) {
@@ -203,6 +208,11 @@ func (h *Hub) Run(ctx context.Context) {
 
 		case payload := <-h.presenceAll:
 			h.deliver(payload, func(c *Client) bool { return c.conversationID == 0 })
+
+		case payload := <-h.presenceHeads:
+			h.deliver(payload, func(c *Client) bool {
+				return c.conversationID == 0 && c.role == "head"
+			})
 
 		case resp := <-h.onlineReq:
 			resp <- h.onlineList()
@@ -354,7 +364,7 @@ func (c *Client) writePump() {
 	}
 }
 
-func (h *Hub) serve(w http.ResponseWriter, r *http.Request, conversationID, userID int64, username, platform string) {
+func (h *Hub) serve(w http.ResponseWriter, r *http.Request, conversationID, userID int64, username, platform, role string) {
 	conn, err := h.upgrader.Upgrade(w, r, nil)
 	if err != nil {
 		log.Printf("Upgrade failed: %v", err)
@@ -368,6 +378,7 @@ func (h *Hub) serve(w http.ResponseWriter, r *http.Request, conversationID, user
 		userID:         userID,
 		username:       username,
 		platform:       platform,
+		role:           role,
 	}
 	client.release = func() { h.unregister <- client }
 
@@ -377,9 +388,9 @@ func (h *Hub) serve(w http.ResponseWriter, r *http.Request, conversationID, user
 }
 
 func (h *Hub) ServeConversation(w http.ResponseWriter, r *http.Request, conversationID, userID int64, username string) {
-	h.serve(w, r, conversationID, userID, username, "")
+	h.serve(w, r, conversationID, userID, username, "", "")
 }
 
-func (h *Hub) ServePresence(w http.ResponseWriter, r *http.Request, userID int64, username, platform string) {
-	h.serve(w, r, 0, userID, username, platform)
+func (h *Hub) ServePresence(w http.ResponseWriter, r *http.Request, userID int64, username, platform, role string) {
+	h.serve(w, r, 0, userID, username, platform, role)
 }
