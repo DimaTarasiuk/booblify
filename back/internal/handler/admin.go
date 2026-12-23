@@ -2,10 +2,10 @@ package handler
 
 import (
 	"context"
+	"crypto/subtle"
 	"encoding/json"
 	"errors"
 	"net/http"
-	"os"
 	"strconv"
 	"strings"
 	"sync"
@@ -480,8 +480,15 @@ func (h *AdminHandler) SetAppVersion(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, v)
 }
 
-func (h *AdminHandler) AppVersionAuth(auth *AuthHandler) func(http.Handler) http.Handler {
-	token := strings.TrimSpace(os.Getenv("APP_VERSION_TOKEN"))
+func appVersionTokenEqual(got, want string) bool {
+	if want == "" || len(got) != len(want) {
+		return false
+	}
+	return subtle.ConstantTimeCompare([]byte(got), []byte(want)) == 1
+}
+
+func (h *AdminHandler) AppVersionAuth(auth *AuthHandler, token string) func(http.Handler) http.Handler {
+	token = strings.TrimSpace(token)
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			header := r.Header.Get("Authorization")
@@ -490,7 +497,7 @@ func (h *AdminHandler) AppVersionAuth(auth *AuthHandler) func(http.Handler) http
 				return
 			}
 			raw := strings.TrimPrefix(header, "Bearer ")
-			if token != "" && raw == token {
+			if appVersionTokenEqual(raw, token) {
 				next.ServeHTTP(w, r)
 				return
 			}

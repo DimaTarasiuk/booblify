@@ -126,7 +126,7 @@ func main() {
 		_, _ = w.Write([]byte(`{"status":"ok"}`))
 	})
 	r.Get("/api/app/version", adminH.GetAppVersion)
-	r.With(rateLimitByIP(10, time.Minute), adminH.AppVersionAuth(authH)).Post("/api/admin/app-version", adminH.SetAppVersion)
+	r.With(rateLimitByIP(10, time.Minute), adminH.AppVersionAuth(authH, os.Getenv("APP_VERSION_TOKEN"))).Post("/api/admin/app-version", adminH.SetAppVersion)
 	r.With(rateLimitByIP(10, time.Minute)).Post("/api/login", authH.Login)
 	r.With(rateLimitByIP(5, time.Hour)).Post("/api/register", authH.Register)
 	r.Get("/ws", authH.WSAuth(chatH.ServeWS))
