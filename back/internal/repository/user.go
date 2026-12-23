@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 	"log"
-	"os"
 	"time"
 
 	"chat.com/internal/domain"
@@ -49,20 +48,8 @@ type UserRepo interface {
 	SetHiddenCode(ctx context.Context, userID int64, code, hash string) (bool, error)
 }
 
-func NewUserRepository() *UserRepository {
-	pool, err := pgxpool.New(context.Background(), os.Getenv("DATABASE_URL"))
-	if err != nil {
-		log.Printf("failed to connect to db with: -> %v", err)
-		os.Exit(1)
-	}
-
-	return &UserRepository{
-		db: pool,
-	}
-}
-
-func (r *UserRepository) Close() {
-	r.db.Close()
+func NewUserRepository(pool *pgxpool.Pool) *UserRepository {
+	return &UserRepository{db: pool}
 }
 
 const userReturning = `id, username, role, first_name, last_name, birth_date, gender, display_name, profile_public, last_seen_at, banned_at, ban_reason, password_hash, created_at`

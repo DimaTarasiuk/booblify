@@ -3,8 +3,6 @@ package repository
 import (
 	"context"
 	"errors"
-	"log"
-	"os"
 	"time"
 
 	"chat.com/internal/domain"
@@ -49,17 +47,8 @@ type AdminRepo interface {
 	SetAppVersion(ctx context.Context, v domain.AppVersion) error
 }
 
-func NewAdminRepository() *AdminRepository {
-	pool, err := pgxpool.New(context.Background(), os.Getenv("DATABASE_URL"))
-	if err != nil {
-		log.Printf("failed to connect to db with: -> %v", err)
-		os.Exit(1)
-	}
+func NewAdminRepository(pool *pgxpool.Pool) *AdminRepository {
 	return &AdminRepository{db: pool}
-}
-
-func (r *AdminRepository) Close() {
-	r.db.Close()
 }
 
 func (r *AdminRepository) UserCounts(ctx context.Context, userID int64) (int, int, error) {

@@ -15,6 +15,7 @@ import (
 	"syscall"
 	"time"
 
+	"chat.com/internal/config"
 	"chat.com/internal/domain"
 	"chat.com/internal/handler"
 	"chat.com/internal/repository"
@@ -23,6 +24,7 @@ import (
 	"github.com/go-chi/chi/v5"
 	"github.com/go-chi/cors"
 	"github.com/go-chi/httprate"
+	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/joho/godotenv"
 )
 
@@ -33,24 +35,29 @@ func init() {
 }
 
 func main() {
-	secret := os.Getenv("JWT_SECRET")
-	if secret == "" {
-		log.Fatal("JWT_SECRET is required")
+	cfg, err := config.Load()
+	if err != nil {
+		log.Fatal(err)
 	}
+	secret := cfg.JWTSecret
 
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 
-	msgRepo := repository.NewMessageRepository()
-	defer msgRepo.Close()
-	userRepo := repository.NewUserRepository()
-	defer userRepo.Close()
-	convRepo := repository.NewConversationRepository()
-	defer convRepo.Close()
-	adminRepo := repository.NewAdminRepository()
-	defer adminRepo.Close()
-	randomRepo := repository.NewRandomRepository()
-	defer randomRepo.Close()
+	pool, err := pgxpool.New(context.Background(), cfg.DatabaseURL)
+	if err != nil {
+		log.Fatal("failed to connect to database")
+	}
+	defer pool.Close()
+	if err := pool.Ping(context.Background()); err != nil {
+		log.Fatal("failed to ping database")
+	}
+
+	msgRepo := repository.NewMessageRepository(pool)
+	userRepo := repository.NewUserRepository(pool)
+	convRepo := repository.NewConversationRepository(pool)
+	adminRepo := repository.NewAdminRepository(pool)
+	randomRepo := repository.NewRandomRepository(pool)
 
 	authSvc := service.NewAuthService(userRepo, secret)
 	chatSvc := service.NewConversationService(userRepo, convRepo, msgRepo)
@@ -61,7 +68,7 @@ func main() {
 		"http://localhost:*",
 		"http://127.0.0.1:*",
 	}
-	for origin := range strings.SplitSeq(os.Getenv("FRONTEND_URL"), ",") {
+	for origin := range strings.SplitSeq(cfg.FrontendURL, ",") {
 		if origin = strings.TrimSpace(strings.TrimSuffix(origin, "/")); origin != "" {
 			allowedOrigins = append(allowedOrigins, origin)
 		}
@@ -126,7 +133,7 @@ func main() {
 		_, _ = w.Write([]byte(`{"status":"ok"}`))
 	})
 	r.Get("/api/app/version", adminH.GetAppVersion)
-	r.With(rateLimitByIP(10, time.Minute), adminH.AppVersionAuth(authH, os.Getenv("APP_VERSION_TOKEN"))).Post("/api/admin/app-version", adminH.SetAppVersion)
+	r.With(rateLimitByIP(10, time.Minute), adminH.AppVersionAuth(authH, cfg.AppVersionToken)).Post("/api/admin/app-version", adminH.SetAppVersion)
 	r.With(rateLimitByIP(10, time.Minute)).Post("/api/login", authH.Login)
 	r.With(rateLimitByIP(5, time.Hour)).Post("/api/register", authH.Register)
 	r.Get("/ws", authH.WSAuth(chatH.ServeWS))
@@ -186,15 +193,9 @@ func main() {
 		})
 	})
 
-	serveFrontend(r)
+	serveFrontend(r, cfg.StaticDir)
 
-	port := os.Getenv("PORT")
-	if port == "" {
-		port = os.Getenv("APP_PORT")
-	}
-	if port == "" {
-		port = "7979"
-	}
+	port := cfg.Port
 
 	srv := &http.Server{
 		Addr:              ":" + port,
@@ -370,11 +371,7 @@ func pruneRandomQueue(ctx context.Context, svc *service.RandomService, hub *ws.R
 	}
 }
 
-func serveFrontend(r *chi.Mux) {
-	publicDir := os.Getenv("STATIC_DIR")
-	if publicDir == "" {
-		publicDir = "./public"
-	}
+func serveFrontend(r *chi.Mux, publicDir string) {
 
 	indexPath := filepath.Join(publicDir, "index.html")
 	if _, err := os.Stat(indexPath); err != nil {
