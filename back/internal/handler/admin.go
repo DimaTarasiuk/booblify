@@ -442,7 +442,7 @@ func (h *AdminHandler) AppVersionAuth(auth *AuthHandler, token string) func(http
 				writeError(w, status, msg)
 				return
 			}
-			if authUser.Role != domain.RoleHead {
+			if !service.CanAccessAdmin(authUser.Role) {
 				writeError(w, http.StatusForbidden, "forbidden")
 				return
 			}

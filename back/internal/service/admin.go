@@ -130,7 +130,7 @@ func (s *AdminService) moderationTarget(ctx context.Context, actorID int64, user
 	if err != nil {
 		return domain.User{}, mapRepoErr(err)
 	}
-	if target.ID == actorID || target.Role == domain.RoleHead {
+	if !CanModerate(actorID, target) {
 		return domain.User{}, ErrCannotModerate
 	}
 	return target, nil
@@ -172,15 +172,7 @@ func (s *AdminService) Kick(ctx context.Context, actorID int64, username string)
 }
 
 func (s *AdminService) SetRole(ctx context.Context, actorRole, targetUsername, newRole string) (domain.User, error) {
-	if actorRole != domain.RoleHead {
-		return domain.User{}, ErrForbidden
-	}
-
 	newRole = strings.TrimSpace(newRole)
-	if newRole != domain.RoleUser && newRole != domain.RoleAdmin {
-		return domain.User{}, ErrInvalidRole
-	}
-
 	targetUsername = strings.TrimSpace(targetUsername)
 	if targetUsername == "" {
 		return domain.User{}, ErrInvalidRole
@@ -190,8 +182,8 @@ func (s *AdminService) SetRole(ctx context.Context, actorRole, targetUsername, n
 	if err != nil {
 		return domain.User{}, mapRepoErr(err)
 	}
-	if target.Role == domain.RoleHead {
-		return domain.User{}, ErrCannotChangeHead
+	if err := CanSetRole(actorRole, target.Role, newRole); err != nil {
+		return domain.User{}, err
 	}
 
 	user, err := s.users.UpdateRole(ctx, targetUsername, newRole)
@@ -199,7 +191,7 @@ func (s *AdminService) SetRole(ctx context.Context, actorRole, targetUsername, n
 }
 
 func (s *AdminService) ListAllUsers(ctx context.Context, actorRole string) ([]domain.User, error) {
-	if actorRole != domain.RoleHead {
+	if !CanAccessAdmin(actorRole) {
 		return nil, ErrForbidden
 	}
 	users, err := s.users.ListAll(ctx)

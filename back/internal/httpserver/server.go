@@ -13,7 +13,6 @@ import (
 	"time"
 
 	"chat.com/internal/config"
-	"chat.com/internal/domain"
 	"chat.com/internal/handler"
 	"chat.com/internal/service"
 	"chat.com/pkg/ws"
@@ -136,7 +135,7 @@ func New(
 		r.With(rateLimitByUser(5, 10*time.Minute)).Post("/api/feedback", adminH.CreateFeedback)
 
 		r.Route("/api/admin", func(r chi.Router) {
-			r.Use(authH.RequireRoles(domain.RoleHead))
+			r.Use(authH.RequireRoles())
 			r.Get("/users", adminH.ListAllUsers)
 			r.Post("/users/role", adminH.SetRole)
 			r.Get("/users/{username}", adminH.UserCard)

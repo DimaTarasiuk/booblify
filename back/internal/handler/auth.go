@@ -229,11 +229,7 @@ func (h *AuthHandler) authenticate(ctx context.Context, token string) (AuthUser,
 	}, 0, ""
 }
 
-func (h *AuthHandler) RequireRoles(roles ...string) func(http.Handler) http.Handler {
-	allowed := make(map[string]struct{}, len(roles))
-	for _, role := range roles {
-		allowed[role] = struct{}{}
-	}
+func (h *AuthHandler) RequireRoles(_ ...string) func(http.Handler) http.Handler {
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			user, ok := UserFromContext(r.Context())
@@ -241,7 +237,7 @@ func (h *AuthHandler) RequireRoles(roles ...string) func(http.Handler) http.Hand
 				writeError(w, http.StatusUnauthorized, "unauthorized")
 				return
 			}
-			if _, ok := allowed[user.Role]; !ok {
+			if !service.CanAccessAdmin(user.Role) {
 				writeError(w, http.StatusForbidden, "forbidden")
 				return
 			}
