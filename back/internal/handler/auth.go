@@ -8,7 +8,6 @@ import (
 	"time"
 
 	"chat.com/internal/domain"
-	"chat.com/internal/repository"
 	"chat.com/internal/service"
 	jwtpkg "chat.com/pkg/jwt"
 	"chat.com/pkg/ws"
@@ -117,7 +116,7 @@ func (h *AuthHandler) Me(w http.ResponseWriter, r *http.Request) {
 
 	me, err := h.svc.Me(r.Context(), user.ID)
 	if err != nil {
-		if errors.Is(err, repository.ErrNotFound) {
+		if errors.Is(err, service.ErrNotFound) {
 			writeError(w, http.StatusUnauthorized, "unauthorized")
 			return
 		}
@@ -212,7 +211,7 @@ func (h *AuthHandler) SetRole(w http.ResponseWriter, r *http.Request) {
 			writeError(w, http.StatusBadRequest, "invalid role")
 		case errors.Is(err, service.ErrCannotChangeHead):
 			writeError(w, http.StatusForbidden, "cannot change head role")
-		case errors.Is(err, repository.ErrNotFound):
+		case errors.Is(err, service.ErrNotFound):
 			writeError(w, http.StatusNotFound, "user not found")
 		default:
 			writeError(w, http.StatusInternalServerError, "internal server error")
@@ -317,7 +316,7 @@ func (h *AuthHandler) authenticate(ctx context.Context, token string) (AuthUser,
 			return AuthUser{}, http.StatusForbidden, "banned"
 		case errors.Is(err, service.ErrSessionRevoked):
 			return AuthUser{}, http.StatusUnauthorized, "session revoked"
-		case errors.Is(err, repository.ErrNotFound):
+		case errors.Is(err, service.ErrNotFound):
 			return AuthUser{}, http.StatusUnauthorized, "unauthorized"
 		default:
 			return AuthUser{}, http.StatusInternalServerError, "internal server error"

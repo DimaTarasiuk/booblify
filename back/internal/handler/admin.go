@@ -12,7 +12,6 @@ import (
 	"time"
 
 	"chat.com/internal/domain"
-	"chat.com/internal/repository"
 	"chat.com/internal/service"
 	"chat.com/pkg/ws"
 	"github.com/go-chi/chi/v5"
@@ -39,7 +38,7 @@ func (h *AdminHandler) isOnline(userID int64) bool {
 
 func writeModerationError(w http.ResponseWriter, err error) {
 	switch {
-	case errors.Is(err, repository.ErrNotFound):
+	case errors.Is(err, service.ErrNotFound):
 		writeError(w, http.StatusNotFound, "user not found")
 	case errors.Is(err, service.ErrCannotModerate):
 		writeError(w, http.StatusForbidden, "cannot moderate this user")
@@ -265,7 +264,7 @@ func (h *AdminHandler) AckAnnouncement(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if err := h.svc.AckAnnouncement(r.Context(), user.ID, id); err != nil {
-		if errors.Is(err, repository.ErrNotFound) {
+		if errors.Is(err, service.ErrNotFound) {
 			writeError(w, http.StatusNotFound, "not found")
 			return
 		}
@@ -395,7 +394,7 @@ func (h *AdminHandler) RandomSession(w http.ResponseWriter, r *http.Request) {
 	}
 	sess, messages, err := h.random.GetSessionAdmin(r.Context(), id)
 	if err != nil {
-		if errors.Is(err, repository.ErrNotFound) {
+		if errors.Is(err, service.ErrNotFound) {
 			writeError(w, http.StatusNotFound, "not found")
 			return
 		}
@@ -417,9 +416,9 @@ func (h *AdminHandler) DeleteRandomSession(w http.ResponseWriter, r *http.Reques
 	}
 	if err := h.random.DeleteEndedSession(r.Context(), id); err != nil {
 		switch {
-		case errors.Is(err, repository.ErrNotFound):
+		case errors.Is(err, service.ErrNotFound):
 			writeError(w, http.StatusNotFound, "not found")
-		case errors.Is(err, repository.ErrConflict):
+		case errors.Is(err, service.ErrConflict):
 			writeError(w, http.StatusConflict, "session active")
 		default:
 			writeError(w, http.StatusInternalServerError, "internal server error")

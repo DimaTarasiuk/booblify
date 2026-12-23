@@ -41,6 +41,16 @@ type AuthState struct {
 	SessionsRevokedAt *time.Time
 }
 
+type ProfileUpdate struct {
+	Username      string
+	FirstName     string
+	LastName      string
+	BirthDate     *time.Time
+	Gender        string
+	DisplayName   *string
+	ProfilePublic *bool
+}
+
 func IsStaff(role string) bool {
 	return role == RoleAdmin || role == RoleHead
 }

@@ -7,7 +7,6 @@ import (
 	"strconv"
 
 	"chat.com/internal/domain"
-	"chat.com/internal/repository"
 	"chat.com/internal/service"
 	"chat.com/pkg/ws"
 	"github.com/go-chi/chi/v5"
@@ -73,7 +72,7 @@ func (h *ConversationHandler) Create(w http.ResponseWriter, r *http.Request) {
 		switch {
 		case errors.Is(err, service.ErrCannotChatSelf):
 			writeError(w, http.StatusBadRequest, "cannot chat with yourself")
-		case errors.Is(err, repository.ErrNotFound):
+		case errors.Is(err, service.ErrNotFound):
 			writeError(w, http.StatusNotFound, "user not found")
 		default:
 			writeError(w, http.StatusInternalServerError, "internal server error")
@@ -184,7 +183,7 @@ func (h *ConversationHandler) SendMessage(w http.ResponseWriter, r *http.Request
 			writeError(w, http.StatusBadRequest, "text too long")
 		case errors.Is(err, service.ErrForbidden):
 			writeError(w, http.StatusForbidden, "forbidden")
-		case errors.Is(err, repository.ErrNotFound):
+		case errors.Is(err, service.ErrNotFound):
 			writeError(w, http.StatusBadRequest, "reply target not found")
 		default:
 			writeError(w, http.StatusInternalServerError, "internal server error")
@@ -353,7 +352,7 @@ func (h *ConversationHandler) EditMessage(w http.ResponseWriter, r *http.Request
 			writeError(w, http.StatusForbidden, "forbidden")
 		case errors.Is(err, service.ErrEditExpired):
 			writeError(w, http.StatusForbidden, "edit window expired")
-		case errors.Is(err, repository.ErrNotFound):
+		case errors.Is(err, service.ErrNotFound):
 			writeError(w, http.StatusNotFound, "not found")
 		default:
 			writeError(w, http.StatusInternalServerError, "internal server error")

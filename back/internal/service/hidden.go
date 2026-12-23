@@ -54,7 +54,7 @@ func (s *ConversationService) Hide(ctx context.Context, userID, convID int64, co
 	}
 	_, hash, err := s.users.HiddenCode(ctx, userID)
 	if err != nil {
-		return err
+		return mapRepoErr(err)
 	}
 	if hash == "" {
 		if err := validateHiddenCode(code, confirm); err != nil {
@@ -67,26 +67,26 @@ func (s *ConversationService) Hide(ctx context.Context, userID, convID int64, co
 		}
 		saved, err := s.users.SetHiddenCode(ctx, userID, code, string(sum))
 		if err != nil {
-			return err
+			return mapRepoErr(err)
 		}
 		if !saved {
 			_, hash, err = s.users.HiddenCode(ctx, userID)
 			if err != nil {
-				return err
+				return mapRepoErr(err)
 			}
 			if hash == "" {
 				return ErrCodeRequired
 			}
 		}
 	}
-	return s.convs.HideForUser(ctx, convID, userID)
+	return mapRepoErr(s.convs.HideForUser(ctx, convID, userID))
 }
 
 func (s *ConversationService) Unhide(ctx context.Context, userID, convID int64) error {
 	if _, err := s.Get(ctx, userID, convID); err != nil {
 		return err
 	}
-	return s.convs.UnhideForUser(ctx, convID, userID)
+	return mapRepoErr(s.convs.UnhideForUser(ctx, convID, userID))
 }
 
 func (s *ConversationService) Dismiss(ctx context.Context, userID, convID int64) error {
@@ -94,15 +94,15 @@ func (s *ConversationService) Dismiss(ctx context.Context, userID, convID int64)
 		return err
 	}
 	if err := s.convs.BumpHistoryFloor(ctx, convID, userID); err != nil {
-		return err
+		return mapRepoErr(err)
 	}
-	return s.convs.DismissForUser(ctx, convID, userID)
+	return mapRepoErr(s.convs.DismissForUser(ctx, convID, userID))
 }
 
 func (s *ConversationService) Unlock(ctx context.Context, userID int64, code string) (UnlockResult, error) {
 	_, hash, err := s.users.HiddenCode(ctx, userID)
 	if err != nil {
-		return UnlockResult{}, err
+		return UnlockResult{}, mapRepoErr(err)
 	}
 	compare := hash
 	if compare == "" {
@@ -114,7 +114,7 @@ func (s *ConversationService) Unlock(ctx context.Context, userID int64, code str
 	}
 	list, err := s.convs.ListHiddenForUser(ctx, userID)
 	if err != nil {
-		return UnlockResult{}, err
+		return UnlockResult{}, mapRepoErr(err)
 	}
 	if list == nil {
 		list = []domain.Conversation{}
@@ -125,7 +125,7 @@ func (s *ConversationService) Unlock(ctx context.Context, userID int64, code str
 func (s *ConversationService) MessageNotice(ctx context.Context, peerID, convID int64) (string, error) {
 	hidden, dismissed, err := s.convs.InboxState(ctx, convID, peerID)
 	if err != nil {
-		return "", err
+		return "", mapRepoErr(err)
 	}
 	if dismissed {
 		return "none", nil

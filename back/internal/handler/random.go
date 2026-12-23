@@ -10,7 +10,6 @@ import (
 	"time"
 
 	"chat.com/internal/domain"
-	"chat.com/internal/repository"
 	"chat.com/internal/service"
 	jwtpkg "chat.com/pkg/jwt"
 	"chat.com/pkg/ws"
@@ -109,7 +108,7 @@ func (h *RandomHandler) Search(w http.ResponseWriter, r *http.Request) {
 
 	match, err := h.svc.Search(r.Context(), guestID)
 	if err != nil {
-		if errors.Is(err, repository.ErrNotFound) {
+		if errors.Is(err, service.ErrNotFound) {
 			writeError(w, http.StatusUnauthorized, "unauthorized")
 			return
 		}
@@ -194,7 +193,7 @@ func (h *RandomHandler) Send(w http.ResponseWriter, r *http.Request) {
 			writeError(w, http.StatusConflict, "no active session")
 		case errors.Is(err, service.ErrForbidden):
 			writeError(w, http.StatusForbidden, "forbidden")
-		case errors.Is(err, repository.ErrNotFound):
+		case errors.Is(err, service.ErrNotFound):
 			writeError(w, http.StatusBadRequest, "reply target not found")
 		default:
 			writeError(w, http.StatusInternalServerError, "internal server error")

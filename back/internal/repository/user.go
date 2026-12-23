@@ -22,16 +22,6 @@ type UserRepository struct {
 	db *pgxpool.Pool
 }
 
-type ProfileUpdate struct {
-	Username      string
-	FirstName     string
-	LastName      string
-	BirthDate     *time.Time
-	Gender        string
-	DisplayName   *string
-	ProfilePublic *bool
-}
-
 type UserRepo interface {
 	Create(ctx context.Context, username, passwordHash, gender string) (domain.User, error)
 	GetByID(ctx context.Context, id int64) (domain.User, error)
@@ -39,7 +29,7 @@ type UserRepo interface {
 	Search(ctx context.Context, query string, excludeID int64, limit int) ([]domain.User, error)
 	ListAll(ctx context.Context) ([]domain.User, error)
 	UpdateRole(ctx context.Context, username, role string) (domain.User, error)
-	UpdateProfile(ctx context.Context, userID int64, patch ProfileUpdate) (domain.User, error)
+	UpdateProfile(ctx context.Context, userID int64, patch domain.ProfileUpdate) (domain.User, error)
 	TouchLastSeen(ctx context.Context, id int64) error
 	RecordPlatformDay(ctx context.Context, id int64, platform string) error
 	RecordAppOpen(ctx context.Context, id int64, platform string) error
@@ -189,7 +179,7 @@ func (r *UserRepository) UpdateRole(ctx context.Context, username, role string) 
 	return u, nil
 }
 
-func (r *UserRepository) UpdateProfile(ctx context.Context, userID int64, patch ProfileUpdate) (domain.User, error) {
+func (r *UserRepository) UpdateProfile(ctx context.Context, userID int64, patch domain.ProfileUpdate) (domain.User, error) {
 	u, err := scanUser(r.db.QueryRow(ctx, `
 		UPDATE users
 		SET username = $2,
