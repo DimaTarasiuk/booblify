@@ -19,6 +19,7 @@ const (
 	maxMessageSize = 4096
 
 	AuthSubprotocol = "bearer"
+	hubSendTimeout  = 100 * time.Millisecond
 )
 
 type envelope struct {
@@ -104,6 +105,14 @@ func TokenFromRequest(r *http.Request) string {
 	return ""
 }
 
+func sendHub[T any](ch chan T, value T, name string) {
+	select {
+	case ch <- value:
+	case <-time.After(hubSendTimeout):
+		log.Printf("ws hub: %s send timed out", name)
+	}
+}
+
 func (h *Hub) KickUser(userID int64, reason string) {
 	payload, err := json.Marshal(map[string]any{
 		"type":   "force_logout",
@@ -112,29 +121,35 @@ func (h *Hub) KickUser(userID int64, reason string) {
 	if err != nil {
 		return
 	}
-	h.kickUser <- userEnvelope{userID: userID, payload: payload}
+	sendHub(h.kickUser, userEnvelope{userID: userID, payload: payload}, "kick")
 }
 
 func (h *Hub) BroadcastPresence(payload []byte) {
-	h.presenceAll <- payload
+	sendHub(h.presenceAll, payload, "presence")
 }
 
 func (h *Hub) BroadcastPresenceHeads(payload []byte) {
-	h.presenceHeads <- payload
+	sendHub(h.presenceHeads, payload, "presence heads")
 }
 
 func (h *Hub) BroadcastTo(conversationID int64, message []byte) {
-	h.broadcast <- envelope{conversationID: conversationID, payload: message}
+	sendHub(h.broadcast, envelope{conversationID: conversationID, payload: message}, "broadcast")
 }
 
 func (h *Hub) NotifyUser(userID int64, message []byte) {
-	h.notifyUser <- userEnvelope{userID: userID, payload: message}
+	sendHub(h.notifyUser, userEnvelope{userID: userID, payload: message}, "notify")
 }
 
 func (h *Hub) snapshot() onlineSnapshot {
 	resp := make(chan onlineSnapshot, 1)
-	h.onlineReq <- resp
-	return <-resp
+	sendHub(h.onlineReq, resp, "online snapshot request")
+	select {
+	case snap := <-resp:
+		return snap
+	case <-time.After(hubSendTimeout):
+		log.Printf("ws hub: online snapshot timed out")
+		return onlineSnapshot{}
+	}
 }
 
 func (h *Hub) OnlineUsers() []string {
