@@ -113,7 +113,8 @@ func (s *AuthService) Login(ctx context.Context, username, password string) (dom
 }
 
 func (s *AuthService) Me(ctx context.Context, userID int64) (domain.User, error) {
-	return s.users.GetByID(ctx, userID)
+	user, err := s.users.GetByID(ctx, userID)
+	return user, mapRepoErr(err)
 }
 
 type ProfileInput struct {
@@ -156,7 +157,7 @@ func (s *AuthService) UpdateProfile(ctx context.Context, userID int64, in Profil
 		}
 	}
 
-	user, err := s.users.UpdateProfile(ctx, userID, repository.ProfileUpdate{
+	user, err := s.users.UpdateProfile(ctx, userID, domain.ProfileUpdate{
 		Username:      username,
 		FirstName:     strings.TrimSpace(in.FirstName),
 		LastName:      strings.TrimSpace(in.LastName),
@@ -169,7 +170,7 @@ func (s *AuthService) UpdateProfile(ctx context.Context, userID int64, in Profil
 		if errors.Is(err, repository.ErrUsernameTaken) {
 			return domain.User{}, "", ErrUsernameTaken
 		}
-		return domain.User{}, "", err
+		return domain.User{}, "", mapRepoErr(err)
 	}
 
 	token, err := jwtpkg.GenerateToken(user.ID, user.Username, user.Role, s.secret)
@@ -179,43 +180,10 @@ func (s *AuthService) UpdateProfile(ctx context.Context, userID int64, in Profil
 	return user, token, nil
 }
 
-func (s *AuthService) SetRole(ctx context.Context, actorRole, targetUsername, newRole string) (domain.User, error) {
-	if actorRole != domain.RoleHead {
-		return domain.User{}, ErrForbidden
-	}
-
-	newRole = strings.TrimSpace(newRole)
-	if newRole != domain.RoleUser && newRole != domain.RoleAdmin {
-		return domain.User{}, ErrInvalidRole
-	}
-
-	targetUsername = strings.TrimSpace(targetUsername)
-	if targetUsername == "" {
-		return domain.User{}, ErrInvalidRole
-	}
-
-	target, err := s.users.GetByUsername(ctx, targetUsername)
-	if err != nil {
-		return domain.User{}, err
-	}
-	if target.Role == domain.RoleHead {
-		return domain.User{}, ErrCannotChangeHead
-	}
-
-	return s.users.UpdateRole(ctx, targetUsername, newRole)
-}
-
-func (s *AuthService) ListAllUsers(ctx context.Context, actorRole string) ([]domain.User, error) {
-	if actorRole != domain.RoleHead {
-		return nil, ErrForbidden
-	}
-	return s.users.ListAll(ctx)
-}
-
 func (s *AuthService) Authorize(ctx context.Context, userID int64, issuedAt time.Time) (domain.AuthState, error) {
 	state, err := s.users.GetAuthState(ctx, userID)
 	if err != nil {
-		return domain.AuthState{}, err
+		return domain.AuthState{}, mapRepoErr(err)
 	}
 	if state.BannedAt != nil {
 		return domain.AuthState{}, ErrBanned

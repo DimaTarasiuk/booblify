@@ -89,7 +89,8 @@ func (s *RandomService) Start(ctx context.Context, prefs domain.RandomPrefs, ano
 	if err != nil {
 		return domain.RandomGuest{}, err
 	}
-	return s.repo.CreateGuest(ctx, prefs, id)
+	guest, err := s.repo.CreateGuest(ctx, prefs, id)
+	return guest, mapRepoErr(err)
 }
 
 type MatchResult struct {
@@ -100,11 +101,11 @@ type MatchResult struct {
 func (s *RandomService) Search(ctx context.Context, guestID string) (*MatchResult, error) {
 	guest, err := s.repo.GetGuest(ctx, guestID)
 	if err != nil {
-		return nil, err
+		return nil, mapRepoErr(err)
 	}
 	peer, sessionID, err := s.repo.Enqueue(ctx, guest)
 	if err != nil || peer == nil {
-		return nil, err
+		return nil, mapRepoErr(err)
 	}
 	now := time.Now().UTC()
 	return &MatchResult{
@@ -114,18 +115,18 @@ func (s *RandomService) Search(ctx context.Context, guestID string) (*MatchResul
 }
 
 func (s *RandomService) Cancel(ctx context.Context, guestID string) error {
-	return s.repo.Dequeue(ctx, guestID)
+	return mapRepoErr(s.repo.Dequeue(ctx, guestID))
 }
 
 func (s *RandomService) Leave(ctx context.Context, guestID string) (domain.RandomSession, error) {
 	if err := s.repo.Dequeue(ctx, guestID); err != nil {
-		return domain.RandomSession{}, err
+		return domain.RandomSession{}, mapRepoErr(err)
 	}
 	sess, err := s.repo.EndActiveSession(ctx, guestID)
 	if errors.Is(err, repository.ErrNotFound) {
 		return domain.RandomSession{}, ErrNoActiveSession
 	}
-	return sess, err
+	return sess, mapRepoErr(err)
 }
 
 func (s *RandomService) ActiveSession(ctx context.Context, guestID string) (domain.RandomSession, error) {
@@ -133,7 +134,7 @@ func (s *RandomService) ActiveSession(ctx context.Context, guestID string) (doma
 	if errors.Is(err, repository.ErrNotFound) {
 		return domain.RandomSession{}, ErrNoActiveSession
 	}
-	return sess, err
+	return sess, mapRepoErr(err)
 }
 
 func (s *RandomService) History(ctx context.Context, guestID string) (domain.RandomSession, []domain.RandomMessage, error) {
@@ -143,7 +144,7 @@ func (s *RandomService) History(ctx context.Context, guestID string) (domain.Ran
 	}
 	messages, err := s.repo.ListMessages(ctx, sess.ID, randomHistoryLimit)
 	if err != nil {
-		return domain.RandomSession{}, nil, err
+		return domain.RandomSession{}, nil, mapRepoErr(err)
 	}
 	for i := range messages {
 		messages[i].Mine = messages[i].FromGuest == guestID
@@ -163,7 +164,7 @@ func (s *RandomService) Send(ctx context.Context, guestID, text string, replyToI
 	if replyToID != nil {
 		reply, replySessionID, err := s.repo.GetMessage(ctx, *replyToID)
 		if err != nil {
-			return domain.RandomMessage{}, "", err
+			return domain.RandomMessage{}, "", mapRepoErr(err)
 		}
 		if replySessionID != sess.ID {
 			return domain.RandomMessage{}, "", ErrForbidden
@@ -174,38 +175,41 @@ func (s *RandomService) Send(ctx context.Context, guestID, text string, replyToI
 	}
 	m, err := s.repo.CreateMessage(ctx, sess.ID, guestID, text, replyToID)
 	if err != nil {
-		return domain.RandomMessage{}, "", err
+		return domain.RandomMessage{}, "", mapRepoErr(err)
 	}
 	m.Mine = true
 	return m, sess.PeerID, nil
 }
 
 func (s *RandomService) PruneQueue(ctx context.Context, connected []string, queuedBefore time.Time) error {
-	return s.repo.PruneQueue(ctx, connected, queuedBefore)
+	return mapRepoErr(s.repo.PruneQueue(ctx, connected, queuedBefore))
 }
 
 func (s *RandomService) PruneAbandonedSessions(ctx context.Context, connected []string, idleBefore time.Time) (int64, error) {
-	return s.repo.PruneAbandonedSessions(ctx, connected, idleBefore)
+	n, err := s.repo.PruneAbandonedSessions(ctx, connected, idleBefore)
+	return n, mapRepoErr(err)
 }
 
 func (s *RandomService) UpsertConnection(ctx context.Context, guestID string) error {
-	return s.repo.UpsertConnection(ctx, guestID)
+	return mapRepoErr(s.repo.UpsertConnection(ctx, guestID))
 }
 
 func (s *RandomService) TouchConnections(ctx context.Context, guestIDs []string) error {
-	return s.repo.TouchConnections(ctx, guestIDs)
+	return mapRepoErr(s.repo.TouchConnections(ctx, guestIDs))
 }
 
 func (s *RandomService) DeleteConnection(ctx context.Context, guestID string) error {
-	return s.repo.DeleteConnection(ctx, guestID)
+	return mapRepoErr(s.repo.DeleteConnection(ctx, guestID))
 }
 
 func (s *RandomService) ListFreshConnections(ctx context.Context, staleBefore time.Time) ([]string, error) {
-	return s.repo.ListFreshConnections(ctx, staleBefore)
+	ids, err := s.repo.ListFreshConnections(ctx, staleBefore)
+	return ids, mapRepoErr(err)
 }
 
 func (s *RandomService) PruneStaleConnections(ctx context.Context, staleBefore time.Time) (int64, error) {
-	return s.repo.PruneStaleConnections(ctx, staleBefore)
+	n, err := s.repo.PruneStaleConnections(ctx, staleBefore)
+	return n, mapRepoErr(err)
 }
 
 func (s *RandomService) ListSessionsAdmin(ctx context.Context, status string, limit int, beforeID int64) ([]domain.RandomSessionAdmin, error) {
@@ -215,25 +219,27 @@ func (s *RandomService) ListSessionsAdmin(ctx context.Context, status string, li
 	if status == "all" {
 		status = ""
 	}
-	return s.repo.ListSessionsAdmin(ctx, status, limit, beforeID)
+	list, err := s.repo.ListSessionsAdmin(ctx, status, limit, beforeID)
+	return list, mapRepoErr(err)
 }
 
 func (s *RandomService) GetSessionAdmin(ctx context.Context, id int64) (domain.RandomSessionAdmin, []domain.RandomMessage, error) {
 	sess, err := s.repo.GetSessionAdmin(ctx, id)
 	if err != nil {
-		return domain.RandomSessionAdmin{}, nil, err
+		return domain.RandomSessionAdmin{}, nil, mapRepoErr(err)
 	}
 	messages, err := s.repo.ListMessages(ctx, id, randomHistoryLimit)
 	if err != nil {
-		return domain.RandomSessionAdmin{}, nil, err
+		return domain.RandomSessionAdmin{}, nil, mapRepoErr(err)
 	}
 	return sess, messages, nil
 }
 
 func (s *RandomService) DeleteEndedSession(ctx context.Context, id int64) error {
-	return s.repo.DeleteEndedSession(ctx, id)
+	return mapRepoErr(s.repo.DeleteEndedSession(ctx, id))
 }
 
 func (s *RandomService) DeleteAllEndedSessions(ctx context.Context) (int64, error) {
-	return s.repo.DeleteAllEndedSessions(ctx)
+	n, err := s.repo.DeleteAllEndedSessions(ctx)
+	return n, mapRepoErr(err)
 }

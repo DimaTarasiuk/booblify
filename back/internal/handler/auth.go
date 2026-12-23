@@ -3,12 +3,12 @@ package handler
 import (
 	"context"
 	"errors"
+	"log/slog"
 	"net/http"
 	"strings"
 	"time"
 
 	"chat.com/internal/domain"
-	"chat.com/internal/repository"
 	"chat.com/internal/service"
 	jwtpkg "chat.com/pkg/jwt"
 	"chat.com/pkg/ws"
@@ -32,11 +32,10 @@ func UserFromContext(ctx context.Context) (AuthUser, bool) {
 type AuthHandler struct {
 	svc    *service.AuthService
 	secret string
-	hub    *ws.Hub
 }
 
-func NewAuth(svc *service.AuthService, secret string, hub *ws.Hub) *AuthHandler {
-	return &AuthHandler{svc: svc, secret: secret, hub: hub}
+func NewAuth(svc *service.AuthService, secret string) *AuthHandler {
+	return &AuthHandler{svc: svc, secret: secret}
 }
 
 type registerRequest struct {
@@ -71,7 +70,7 @@ func (h *AuthHandler) Register(w http.ResponseWriter, r *http.Request) {
 		case errors.Is(err, service.ErrUsernameTaken):
 			writeError(w, http.StatusConflict, "username already taken")
 		default:
-			writeError(w, http.StatusInternalServerError, "internal server error")
+			writeInternal(w, r, err)
 		}
 		return
 	}
@@ -100,7 +99,7 @@ func (h *AuthHandler) Login(w http.ResponseWriter, r *http.Request) {
 		case errors.Is(err, service.ErrBanned):
 			writeError(w, http.StatusForbidden, "banned")
 		default:
-			writeError(w, http.StatusInternalServerError, "internal server error")
+			writeInternal(w, r, err)
 		}
 		return
 	}
@@ -117,17 +116,17 @@ func (h *AuthHandler) Me(w http.ResponseWriter, r *http.Request) {
 
 	me, err := h.svc.Me(r.Context(), user.ID)
 	if err != nil {
-		if errors.Is(err, repository.ErrNotFound) {
+		if errors.Is(err, service.ErrNotFound) {
 			writeError(w, http.StatusUnauthorized, "unauthorized")
 			return
 		}
-		writeError(w, http.StatusInternalServerError, "internal server error")
+		writeInternal(w, r, err)
 		return
 	}
 
 	token, err := jwtpkg.GenerateToken(me.ID, me.Username, me.Role, h.secret)
 	if err != nil {
-		writeError(w, http.StatusInternalServerError, "internal server error")
+		writeInternal(w, r, err)
 		return
 	}
 	writeJSON(w, http.StatusOK, authResponse{Token: token, User: me})
@@ -173,111 +172,11 @@ func (h *AuthHandler) UpdateProfile(w http.ResponseWriter, r *http.Request) {
 		case errors.Is(err, service.ErrInvalidProfile):
 			writeError(w, http.StatusBadRequest, "invalid profile")
 		default:
-			writeError(w, http.StatusInternalServerError, "internal server error")
+			writeInternal(w, r, err)
 		}
 		return
 	}
 	writeJSON(w, http.StatusOK, authResponse{Token: token, User: updated})
-}
-
-type setRoleRequest struct {
-	Username string `json:"username"`
-	Role     string `json:"role"`
-}
-
-func (h *AuthHandler) SetRole(w http.ResponseWriter, r *http.Request) {
-	actor, ok := UserFromContext(r.Context())
-	if !ok {
-		writeError(w, http.StatusUnauthorized, "unauthorized")
-		return
-	}
-
-	actorUser, err := h.svc.Me(r.Context(), actor.ID)
-	if err != nil {
-		writeError(w, http.StatusUnauthorized, "unauthorized")
-		return
-	}
-
-	var req setRoleRequest
-	if !decodeJSON(w, r, &req) {
-		return
-	}
-
-	user, err := h.svc.SetRole(r.Context(), actorUser.Role, req.Username, req.Role)
-	if err != nil {
-		switch {
-		case errors.Is(err, service.ErrForbidden):
-			writeError(w, http.StatusForbidden, "forbidden")
-		case errors.Is(err, service.ErrInvalidRole):
-			writeError(w, http.StatusBadRequest, "invalid role")
-		case errors.Is(err, service.ErrCannotChangeHead):
-			writeError(w, http.StatusForbidden, "cannot change head role")
-		case errors.Is(err, repository.ErrNotFound):
-			writeError(w, http.StatusNotFound, "user not found")
-		default:
-			writeError(w, http.StatusInternalServerError, "internal server error")
-		}
-		return
-	}
-	writeJSON(w, http.StatusOK, user)
-}
-
-type adminUserResponse struct {
-	ID        int64      `json:"id"`
-	Username  string     `json:"username"`
-	Role      string     `json:"role"`
-	Gender    string     `json:"gender"`
-	Online    bool       `json:"online"`
-	Banned    bool       `json:"banned"`
-	LastSeen  *time.Time `json:"last_seen"`
-	CreatedAt time.Time  `json:"created_at"`
-}
-
-func (h *AuthHandler) ListAllUsers(w http.ResponseWriter, r *http.Request) {
-	actor, ok := UserFromContext(r.Context())
-	if !ok {
-		writeError(w, http.StatusUnauthorized, "unauthorized")
-		return
-	}
-
-	actorUser, err := h.svc.Me(r.Context(), actor.ID)
-	if err != nil {
-		writeError(w, http.StatusUnauthorized, "unauthorized")
-		return
-	}
-
-	users, err := h.svc.ListAllUsers(r.Context(), actorUser.Role)
-	if err != nil {
-		if errors.Is(err, service.ErrForbidden) {
-			writeError(w, http.StatusForbidden, "forbidden")
-			return
-		}
-		writeError(w, http.StatusInternalServerError, "internal server error")
-		return
-	}
-
-	onlineSet := map[int64]struct{}{}
-	if h.hub != nil {
-		for _, id := range h.hub.OnlineUserIDs() {
-			onlineSet[id] = struct{}{}
-		}
-	}
-
-	out := make([]adminUserResponse, 0, len(users))
-	for _, u := range users {
-		_, online := onlineSet[u.ID]
-		out = append(out, adminUserResponse{
-			ID:        u.ID,
-			Username:  u.Username,
-			Role:      u.Role,
-			Gender:    u.Gender,
-			Online:    online,
-			Banned:    u.BannedAt != nil,
-			LastSeen:  u.LastSeen,
-			CreatedAt: u.CreatedAt,
-		})
-	}
-	writeJSON(w, http.StatusOK, out)
 }
 
 func (h *AuthHandler) Middleware(next http.Handler) http.Handler {
@@ -317,9 +216,10 @@ func (h *AuthHandler) authenticate(ctx context.Context, token string) (AuthUser,
 			return AuthUser{}, http.StatusForbidden, "banned"
 		case errors.Is(err, service.ErrSessionRevoked):
 			return AuthUser{}, http.StatusUnauthorized, "session revoked"
-		case errors.Is(err, repository.ErrNotFound):
+		case errors.Is(err, service.ErrNotFound):
 			return AuthUser{}, http.StatusUnauthorized, "unauthorized"
 		default:
+			slog.Error("internal server error", "err", err)
 			return AuthUser{}, http.StatusInternalServerError, "internal server error"
 		}
 	}
@@ -331,11 +231,7 @@ func (h *AuthHandler) authenticate(ctx context.Context, token string) (AuthUser,
 	}, 0, ""
 }
 
-func (h *AuthHandler) RequireRoles(roles ...string) func(http.Handler) http.Handler {
-	allowed := make(map[string]struct{}, len(roles))
-	for _, role := range roles {
-		allowed[role] = struct{}{}
-	}
+func (h *AuthHandler) RequireRoles(_ ...string) func(http.Handler) http.Handler {
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			user, ok := UserFromContext(r.Context())
@@ -343,7 +239,7 @@ func (h *AuthHandler) RequireRoles(roles ...string) func(http.Handler) http.Hand
 				writeError(w, http.StatusUnauthorized, "unauthorized")
 				return
 			}
-			if _, ok := allowed[user.Role]; !ok {
+			if !service.CanAccessAdmin(user.Role) {
 				writeError(w, http.StatusForbidden, "forbidden")
 				return
 			}

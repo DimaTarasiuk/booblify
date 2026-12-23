@@ -3,8 +3,6 @@ package repository
 import (
 	"context"
 	"errors"
-	"log"
-	"os"
 	"slices"
 
 	"chat.com/internal/domain"
@@ -23,26 +21,8 @@ type MessageRepo interface {
 	UpdateText(ctx context.Context, id int64, text string) (domain.Message, error)
 }
 
-func NewMessageRepository() *MessageRepository {
-	pool, err := pgxpool.New(context.Background(), os.Getenv("DATABASE_URL"))
-	if err != nil {
-		log.Printf("failed to connect to db with: -> %v", err)
-		os.Exit(1)
-	}
-
-	err = pool.Ping(context.Background())
-	if err != nil {
-		log.Fatalf("Unable to ping DB -> %v", err)
-	}
-	log.Printf("Ping of Postgres is successful")
-
-	return &MessageRepository{
-		db: pool,
-	}
-}
-
-func (r *MessageRepository) Close() {
-	r.db.Close()
+func NewMessageRepository(pool *pgxpool.Pool) *MessageRepository {
+	return &MessageRepository{db: pool}
 }
 
 const messageColumns = `

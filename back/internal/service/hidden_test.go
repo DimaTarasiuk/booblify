@@ -254,10 +254,10 @@ func (f *fakeUsers) ListAll(context.Context) ([]domain.User, error) { return nil
 func (f *fakeUsers) UpdateRole(context.Context, string, string) (domain.User, error) {
 	return domain.User{}, repository.ErrNotFound
 }
-func (f *fakeUsers) UpdateProfile(context.Context, int64, repository.ProfileUpdate) (domain.User, error) {
+func (f *fakeUsers) UpdateProfile(context.Context, int64, domain.ProfileUpdate) (domain.User, error) {
 	return domain.User{}, repository.ErrNotFound
 }
-func (f *fakeUsers) TouchLastSeen(context.Context, int64) error { return nil }
+func (f *fakeUsers) TouchLastSeen(context.Context, int64) error             { return nil }
 func (f *fakeUsers) RecordPlatformDay(context.Context, int64, string) error { return nil }
 func (f *fakeUsers) RecordAppOpen(context.Context, int64, string) error     { return nil }
 func (f *fakeUsers) GetAuthState(context.Context, int64) (domain.AuthState, error) {

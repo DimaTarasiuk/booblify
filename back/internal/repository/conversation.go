@@ -3,8 +3,6 @@ package repository
 import (
 	"context"
 	"errors"
-	"log"
-	"os"
 
 	"chat.com/internal/domain"
 	"github.com/jackc/pgx/v5"
@@ -31,17 +29,8 @@ type ConversationRepo interface {
 	BumpHistoryFloor(ctx context.Context, conversationID, userID int64) error
 }
 
-func NewConversationRepository() *ConversationRepository {
-	pool, err := pgxpool.New(context.Background(), os.Getenv("DATABASE_URL"))
-	if err != nil {
-		log.Printf("failed to connect to db with: -> %v", err)
-		os.Exit(1)
-	}
+func NewConversationRepository(pool *pgxpool.Pool) *ConversationRepository {
 	return &ConversationRepository{db: pool}
-}
-
-func (r *ConversationRepository) Close() {
-	r.db.Close()
 }
 
 const conversationPeerColumns = `c.id, p.id, p.username, COALESCE(NULLIF(p.display_name, ''), p.username), p.gender, c.created_at`

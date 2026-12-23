@@ -66,22 +66,24 @@ func (s *ConversationService) SearchUsers(ctx context.Context, query string, exc
 	if browsePublic {
 		limit = 200
 	}
-	return s.users.Search(ctx, query, excludeID, limit)
+	users, err := s.users.Search(ctx, query, excludeID, limit)
+	return users, mapRepoErr(err)
 }
 
 func (s *ConversationService) List(ctx context.Context, userID int64) ([]domain.Conversation, error) {
-	return s.convs.ListForUser(ctx, userID)
+	list, err := s.convs.ListForUser(ctx, userID)
+	return list, mapRepoErr(err)
 }
 
 func (s *ConversationService) FindOrCreate(ctx context.Context, userID int64, peerUsername string) (domain.Conversation, error) {
 	peerUsername = strings.TrimSpace(peerUsername)
 	if peerUsername == "" {
-		return domain.Conversation{}, repository.ErrNotFound
+		return domain.Conversation{}, ErrNotFound
 	}
 
 	peer, err := s.users.GetByUsername(ctx, peerUsername)
 	if err != nil {
-		return domain.Conversation{}, err
+		return domain.Conversation{}, mapRepoErr(err)
 	}
 	if peer.ID == userID {
 		return domain.Conversation{}, ErrCannotChatSelf
@@ -92,7 +94,7 @@ func (s *ConversationService) FindOrCreate(ctx context.Context, userID int64, pe
 		return s.stampInbox(ctx, userID, existing)
 	}
 	if !errors.Is(err, repository.ErrNotFound) {
-		return domain.Conversation{}, err
+		return domain.Conversation{}, mapRepoErr(err)
 	}
 
 	created, err := s.convs.Create(ctx, userID, peer.ID, peer.Username, peer.Gender)
@@ -101,7 +103,7 @@ func (s *ConversationService) FindOrCreate(ctx context.Context, userID int64, pe
 		if findErr == nil {
 			return s.stampInbox(ctx, userID, existing)
 		}
-		return domain.Conversation{}, err
+		return domain.Conversation{}, mapRepoErr(err)
 	}
 	created.PeerName = peer.PublicName()
 	return s.stampInbox(ctx, userID, created)
@@ -110,7 +112,7 @@ func (s *ConversationService) FindOrCreate(ctx context.Context, userID int64, pe
 func (s *ConversationService) stampInbox(ctx context.Context, userID int64, c domain.Conversation) (domain.Conversation, error) {
 	hidden, dismissed, err := s.convs.InboxState(ctx, c.ID, userID)
 	if err != nil {
-		return domain.Conversation{}, err
+		return domain.Conversation{}, mapRepoErr(err)
 	}
 	c.Hidden = hidden
 	c.Dismissed = dismissed
@@ -123,7 +125,7 @@ func (s *ConversationService) Get(ctx context.Context, userID, convID int64) (do
 		if errors.Is(err, repository.ErrNotFound) {
 			return domain.Conversation{}, ErrForbidden
 		}
-		return domain.Conversation{}, err
+		return domain.Conversation{}, mapRepoErr(err)
 	}
 	return c, nil
 }
@@ -134,14 +136,14 @@ func (s *ConversationService) Messages(ctx context.Context, userID, convID int64
 	}
 	_, dismissed, err := s.convs.InboxState(ctx, convID, userID)
 	if err != nil {
-		return nil, err
+		return nil, mapRepoErr(err)
 	}
 	if dismissed {
 		return []domain.Message{}, nil
 	}
 	floor, err := s.convs.HistoryFloor(ctx, convID, userID)
 	if err != nil {
-		return nil, err
+		return nil, mapRepoErr(err)
 	}
 	if limit <= 0 {
 		limit = defaultPageSize
@@ -149,7 +151,7 @@ func (s *ConversationService) Messages(ctx context.Context, userID, convID int64
 	limit = min(limit, maxPageSize)
 	messages, err := s.msgs.ListPage(ctx, convID, beforeID, floor, limit)
 	if err != nil {
-		return nil, err
+		return nil, mapRepoErr(err)
 	}
 	for i := range messages {
 		if messages[i].ReplyTo != nil && messages[i].ReplyTo.ID <= floor {
@@ -166,7 +168,7 @@ func (s *ConversationService) MarkRead(ctx context.Context, userID, convID int64
 	if _, err := s.Get(ctx, userID, convID); err != nil {
 		return err
 	}
-	return s.convs.MarkRead(ctx, convID, userID)
+	return mapRepoErr(s.convs.MarkRead(ctx, convID, userID))
 }
 
 func (s *ConversationService) Send(ctx context.Context, userID int64, username string, convID int64, text string, replyToID *int64) (domain.Message, domain.Conversation, error) {
@@ -181,7 +183,7 @@ func (s *ConversationService) Send(ctx context.Context, userID int64, username s
 	if replyToID != nil {
 		reply, replyConvID, err := s.msgs.GetByID(ctx, *replyToID)
 		if err != nil {
-			return domain.Message{}, domain.Conversation{}, err
+			return domain.Message{}, domain.Conversation{}, mapRepoErr(err)
 		}
 		if replyConvID != convID {
 			return domain.Message{}, domain.Conversation{}, ErrForbidden
@@ -192,20 +194,20 @@ func (s *ConversationService) Send(ctx context.Context, userID int64, username s
 	}
 	_, dismissed, err := s.convs.InboxState(ctx, convID, userID)
 	if err != nil {
-		return domain.Message{}, domain.Conversation{}, err
+		return domain.Message{}, domain.Conversation{}, mapRepoErr(err)
 	}
 	if dismissed {
 		if err := s.convs.BumpHistoryFloor(ctx, convID, userID); err != nil {
-			return domain.Message{}, domain.Conversation{}, err
+			return domain.Message{}, domain.Conversation{}, mapRepoErr(err)
 		}
 	}
 	msg, err := s.msgs.Create(ctx, convID, userID, username, text, replyToID)
 	if err != nil {
-		return domain.Message{}, domain.Conversation{}, err
+		return domain.Message{}, domain.Conversation{}, mapRepoErr(err)
 	}
 	if dismissed {
 		if err := s.convs.ClearDismissed(ctx, convID, userID); err != nil {
-			return domain.Message{}, domain.Conversation{}, err
+			return domain.Message{}, domain.Conversation{}, mapRepoErr(err)
 		}
 	}
 	_ = s.convs.MarkRead(ctx, convID, userID)
@@ -223,7 +225,7 @@ func (s *ConversationService) EditMessage(ctx context.Context, userID, convID, m
 
 	msg, msgConvID, err := s.msgs.GetByID(ctx, msgID)
 	if err != nil {
-		return domain.Message{}, err
+		return domain.Message{}, mapRepoErr(err)
 	}
 	if msgConvID != convID {
 		return domain.Message{}, ErrForbidden
@@ -235,5 +237,6 @@ func (s *ConversationService) EditMessage(ctx context.Context, userID, convID, m
 		return domain.Message{}, ErrEditExpired
 	}
 
-	return s.msgs.UpdateText(ctx, msgID, text)
+	msg, err = s.msgs.UpdateText(ctx, msgID, text)
+	return msg, mapRepoErr(err)
 }

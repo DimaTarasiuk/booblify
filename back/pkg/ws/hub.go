@@ -3,7 +3,7 @@ package ws
 import (
 	"context"
 	"encoding/json"
-	"log"
+	"log/slog"
 	"net/http"
 	"slices"
 	"sort"
@@ -19,6 +19,7 @@ const (
 	maxMessageSize = 4096
 
 	AuthSubprotocol = "bearer"
+	hubSendTimeout  = 100 * time.Millisecond
 )
 
 type envelope struct {
@@ -104,6 +105,14 @@ func TokenFromRequest(r *http.Request) string {
 	return ""
 }
 
+func sendHub[T any](ch chan T, value T, name string) {
+	select {
+	case ch <- value:
+	case <-time.After(hubSendTimeout):
+		slog.Warn("ws hub send timed out", "op", name)
+	}
+}
+
 func (h *Hub) KickUser(userID int64, reason string) {
 	payload, err := json.Marshal(map[string]any{
 		"type":   "force_logout",
@@ -112,29 +121,35 @@ func (h *Hub) KickUser(userID int64, reason string) {
 	if err != nil {
 		return
 	}
-	h.kickUser <- userEnvelope{userID: userID, payload: payload}
+	sendHub(h.kickUser, userEnvelope{userID: userID, payload: payload}, "kick")
 }
 
 func (h *Hub) BroadcastPresence(payload []byte) {
-	h.presenceAll <- payload
+	sendHub(h.presenceAll, payload, "presence")
 }
 
 func (h *Hub) BroadcastPresenceHeads(payload []byte) {
-	h.presenceHeads <- payload
+	sendHub(h.presenceHeads, payload, "presence heads")
 }
 
 func (h *Hub) BroadcastTo(conversationID int64, message []byte) {
-	h.broadcast <- envelope{conversationID: conversationID, payload: message}
+	sendHub(h.broadcast, envelope{conversationID: conversationID, payload: message}, "broadcast")
 }
 
 func (h *Hub) NotifyUser(userID int64, message []byte) {
-	h.notifyUser <- userEnvelope{userID: userID, payload: message}
+	sendHub(h.notifyUser, userEnvelope{userID: userID, payload: message}, "notify")
 }
 
 func (h *Hub) snapshot() onlineSnapshot {
 	resp := make(chan onlineSnapshot, 1)
-	h.onlineReq <- resp
-	return <-resp
+	sendHub(h.onlineReq, resp, "online snapshot request")
+	select {
+	case snap := <-resp:
+		return snap
+	case <-time.After(hubSendTimeout):
+		slog.Warn("ws hub online snapshot timed out")
+		return onlineSnapshot{}
+	}
 }
 
 func (h *Hub) OnlineUsers() []string {
@@ -164,7 +179,7 @@ func (h *Hub) Run(ctx context.Context) {
 			wasOffline := h.online[client.userID] == 0
 			h.online[client.userID]++
 			h.names[client.userID] = client.username
-			log.Printf("Client registered (%s). Total clients: %d", client.username, len(h.clients))
+			slog.Info("client registered", "clients", len(h.clients))
 			if wasOffline {
 				h.fanoutPresence(client.username, true)
 			}
@@ -253,14 +268,14 @@ func (h *Hub) removeClient(client *Client) {
 
 	h.online[client.userID]--
 	if h.online[client.userID] > 0 {
-		log.Printf("Client unregistered (%s). Total clients: %d", client.username, len(h.clients))
+		slog.Info("client unregistered", "clients", len(h.clients))
 		return
 	}
 	delete(h.online, client.userID)
 	delete(h.presenceOnline, client.userID)
 	name := h.names[client.userID]
 	delete(h.names, client.userID)
-	log.Printf("Client unregistered (%s). Total clients: %d", client.username, len(h.clients))
+	slog.Info("client unregistered", "clients", len(h.clients))
 
 	h.fanoutPresence(name, false)
 	if h.onOffline != nil {
@@ -367,7 +382,7 @@ func (c *Client) writePump() {
 func (h *Hub) serve(w http.ResponseWriter, r *http.Request, conversationID, userID int64, username, platform, role string) {
 	conn, err := h.upgrader.Upgrade(w, r, nil)
 	if err != nil {
-		log.Printf("Upgrade failed: %v", err)
+		slog.Error("websocket upgrade failed", "err", err)
 		return
 	}
 

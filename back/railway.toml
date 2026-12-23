@@ -1,8 +1,8 @@
 [build]
-dockerfilePath = "Dockerfile"
+dockerfilePath = "dockerfile"
 
 [deploy]
 startCommand = "./server"
-healthcheckPath = "/api/messages"
+healthcheckPath = "/health"
 healthcheckTimeout = 30
 restartPolicyType = "on_failure"

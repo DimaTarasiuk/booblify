@@ -3,8 +3,6 @@ package repository
 import (
 	"context"
 	"errors"
-	"log"
-	"os"
 	"slices"
 	"strconv"
 	"time"
@@ -43,22 +41,8 @@ type RandomRepo interface {
 	DeleteAllEndedSessions(ctx context.Context) (int64, error)
 }
 
-func NewRandomRepository() *RandomRepository {
-	pool, err := pgxpool.New(context.Background(), os.Getenv("DATABASE_URL"))
-	if err != nil {
-		log.Printf("failed to connect to db with: -> %v", err)
-		os.Exit(1)
-	}
-
-	if err := pool.Ping(context.Background()); err != nil {
-		log.Fatalf("Unable to ping DB -> %v", err)
-	}
-
+func NewRandomRepository(pool *pgxpool.Pool) *RandomRepository {
 	return &RandomRepository{db: pool}
-}
-
-func (r *RandomRepository) Close() {
-	r.db.Close()
 }
 
 const guestColumns = `g.id::text, g.anon_id::text, g.gender, g.age_min, g.age_max, g.seek_gender, g.seek_age_min, g.seek_age_max, g.created_at`
