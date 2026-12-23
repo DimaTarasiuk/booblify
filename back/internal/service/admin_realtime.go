@@ -3,6 +3,7 @@ package service
 import (
 	"context"
 	"encoding/json"
+	"log/slog"
 	"sync"
 	"time"
 
@@ -58,6 +59,7 @@ func (a *AdminRealtime) randomConnected(ctx context.Context) []string {
 	}
 	ids, err := a.random.ListFreshConnections(ctx, time.Now().Add(-randomConnectedTTL))
 	if err != nil {
+		slog.Error("random connected list failed", "err", err)
 		return []string{}
 	}
 	return ids
@@ -161,6 +163,7 @@ func (a *AdminRealtime) notifyFeedback(ctx context.Context, f domain.Feedback) {
 	}
 	readers, err := a.svc.FeedbackReaders(ctx)
 	if err != nil {
+		slog.Error("feedback readers failed", "err", err)
 		return
 	}
 	payload, err := json.Marshal(map[string]any{"type": "feedback", "feedback": f})
@@ -225,6 +228,7 @@ func (a *AdminRealtime) publishRandomStats() {
 
 	stats, err := a.Stats(ctx)
 	if err != nil {
+		slog.Error("random stats publish failed", "err", err)
 		return
 	}
 	payload, err := json.Marshal(map[string]any{

@@ -30,7 +30,7 @@ func (h *ConversationHandler) SearchUsers(w http.ResponseWriter, r *http.Request
 
 	users, err := h.svc.SearchUsers(r.Context(), r.URL.Query().Get("q"), user.ID)
 	if err != nil {
-		writeError(w, http.StatusInternalServerError, "internal server error")
+		writeInternal(w, r, err)
 		return
 	}
 	writeJSON(w, http.StatusOK, users)
@@ -45,7 +45,7 @@ func (h *ConversationHandler) List(w http.ResponseWriter, r *http.Request) {
 
 	list, err := h.svc.List(r.Context(), user.ID)
 	if err != nil {
-		writeError(w, http.StatusInternalServerError, "internal server error")
+		writeInternal(w, r, err)
 		return
 	}
 	writeJSON(w, http.StatusOK, list)
@@ -75,7 +75,7 @@ func (h *ConversationHandler) Create(w http.ResponseWriter, r *http.Request) {
 		case errors.Is(err, service.ErrNotFound):
 			writeError(w, http.StatusNotFound, "user not found")
 		default:
-			writeError(w, http.StatusInternalServerError, "internal server error")
+			writeInternal(w, r, err)
 		}
 		return
 	}
@@ -121,7 +121,7 @@ func (h *ConversationHandler) GetMessages(w http.ResponseWriter, r *http.Request
 			writeError(w, http.StatusForbidden, "forbidden")
 			return
 		}
-		writeError(w, http.StatusInternalServerError, "internal server error")
+		writeInternal(w, r, err)
 		return
 	}
 	writeJSON(w, http.StatusOK, messages)
@@ -145,7 +145,7 @@ func (h *ConversationHandler) MarkRead(w http.ResponseWriter, r *http.Request) {
 			writeError(w, http.StatusForbidden, "forbidden")
 			return
 		}
-		writeError(w, http.StatusInternalServerError, "internal server error")
+		writeInternal(w, r, err)
 		return
 	}
 	writeJSON(w, http.StatusOK, map[string]string{"status": "ok"})
@@ -186,7 +186,7 @@ func (h *ConversationHandler) SendMessage(w http.ResponseWriter, r *http.Request
 		case errors.Is(err, service.ErrNotFound):
 			writeError(w, http.StatusBadRequest, "reply target not found")
 		default:
-			writeError(w, http.StatusInternalServerError, "internal server error")
+			writeInternal(w, r, err)
 		}
 		return
 	}
@@ -234,7 +234,7 @@ func (h *ConversationHandler) Hide(w http.ResponseWriter, r *http.Request) {
 	}
 	err := h.svc.Hide(r.Context(), user.ID, convID, req.Code, req.CodeConfirm)
 	if err != nil {
-		writeConversationErr(w, err)
+		writeConversationErr(w, r, err)
 		return
 	}
 	writeJSON(w, http.StatusOK, map[string]string{"status": "ok"})
@@ -246,7 +246,7 @@ func (h *ConversationHandler) Unhide(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if err := h.svc.Unhide(r.Context(), user.ID, convID); err != nil {
-		writeConversationErr(w, err)
+		writeConversationErr(w, r, err)
 		return
 	}
 	writeJSON(w, http.StatusOK, map[string]string{"status": "ok"})
@@ -258,7 +258,7 @@ func (h *ConversationHandler) Dismiss(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if err := h.svc.Dismiss(r.Context(), user.ID, convID); err != nil {
-		writeConversationErr(w, err)
+		writeConversationErr(w, r, err)
 		return
 	}
 	writeJSON(w, http.StatusOK, map[string]string{"status": "ok"})
@@ -280,7 +280,7 @@ func (h *ConversationHandler) Unlock(w http.ResponseWriter, r *http.Request) {
 	}
 	result, err := h.svc.Unlock(r.Context(), user.ID, req.Code)
 	if err != nil {
-		writeError(w, http.StatusInternalServerError, "internal server error")
+		writeInternal(w, r, err)
 		return
 	}
 	writeJSON(w, http.StatusOK, map[string]any{
@@ -303,7 +303,7 @@ func (h *ConversationHandler) memberConversation(w http.ResponseWriter, r *http.
 	return user, convID, true
 }
 
-func writeConversationErr(w http.ResponseWriter, err error) {
+func writeConversationErr(w http.ResponseWriter, r *http.Request, err error) {
 	switch {
 	case errors.Is(err, service.ErrCodeRequired):
 		writeError(w, http.StatusConflict, "code_required")
@@ -314,7 +314,7 @@ func writeConversationErr(w http.ResponseWriter, err error) {
 	case errors.Is(err, service.ErrForbidden):
 		writeError(w, http.StatusForbidden, "forbidden")
 	default:
-		writeError(w, http.StatusInternalServerError, "internal server error")
+		writeInternal(w, r, err)
 	}
 }
 
@@ -355,7 +355,7 @@ func (h *ConversationHandler) EditMessage(w http.ResponseWriter, r *http.Request
 		case errors.Is(err, service.ErrNotFound):
 			writeError(w, http.StatusNotFound, "not found")
 		default:
-			writeError(w, http.StatusInternalServerError, "internal server error")
+			writeInternal(w, r, err)
 		}
 		return
 	}

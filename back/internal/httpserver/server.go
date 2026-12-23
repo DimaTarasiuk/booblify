@@ -2,7 +2,7 @@ package httpserver
 
 import (
 	"context"
-	"log"
+	"log/slog"
 	"net/http"
 	"net/url"
 	"os"
@@ -91,6 +91,7 @@ func New(
 		AllowedHeaders: []string{"Content-Type", "Authorization"},
 	}))
 	r.Use(handler.LimitBody)
+	r.Use(AccessLog)
 
 	r.Get("/health", func(w http.ResponseWriter, _ *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
@@ -215,7 +216,7 @@ func recordOnlineSnapshots(ctx context.Context, svc *service.AdminService, hub *
 		case <-ticker.C:
 			snapCtx, cancel := context.WithTimeout(ctx, 10*time.Second)
 			if err := svc.RecordOnline(snapCtx, len(hub.OnlineUserIDs())); err != nil {
-				log.Printf("online snapshot failed: %v", err)
+				slog.Error("online snapshot failed", "err", err)
 			}
 			cancel()
 		}
@@ -233,22 +234,22 @@ func pruneRandomQueue(ctx context.Context, svc *service.RandomService, hub *ws.R
 
 		local := hub.ConnectedIDs()
 		if err := svc.TouchConnections(pruneCtx, local); err != nil {
-			log.Printf("random touch connections failed: %v", err)
+			slog.Error("random touch connections failed", "err", err)
 		}
 		staleBefore := now.Add(-2 * randomReconnectGrace)
 		if _, err := svc.PruneStaleConnections(pruneCtx, staleBefore); err != nil {
-			log.Printf("random stale connections prune failed: %v", err)
+			slog.Error("random stale connections prune failed", "err", err)
 		}
 
 		connected, err := svc.ListFreshConnections(pruneCtx, staleBefore)
 		if err != nil {
-			log.Printf("random list connections failed: %v", err)
+			slog.Error("random list connections failed", "err", err)
 			connected = local
 		}
 
 		queueCutoff := now.Add(-randomReconnectGrace)
 		if err := svc.PruneQueue(pruneCtx, connected, queueCutoff); err != nil {
-			log.Printf("random queue prune failed: %v", err)
+			slog.Error("random queue prune failed", "err", err)
 		}
 
 		idleBefore := now.Add(-randomReconnectGrace)
@@ -258,9 +259,9 @@ func pruneRandomQueue(ctx context.Context, svc *service.RandomService, hub *ws.R
 		}
 		n, err := svc.PruneAbandonedSessions(pruneCtx, connected, idleBefore)
 		if err != nil {
-			log.Printf("random session prune failed: %v", err)
+			slog.Error("random session prune failed", "err", err)
 		} else if n > 0 {
-			log.Printf("random session prune: ended %d abandoned active session(s)", n)
+			slog.Info("random session prune", "ended", n)
 		}
 		if notify != nil {
 			notify()
@@ -280,7 +281,7 @@ func pruneRandomQueue(ctx context.Context, svc *service.RandomService, hub *ws.R
 func serveFrontend(r *chi.Mux, publicDir string) {
 	indexPath := filepath.Join(publicDir, "index.html")
 	if _, err := os.Stat(indexPath); err != nil {
-		log.Printf("Frontend files not found in %s; API-only mode", publicDir)
+		slog.Info("frontend files not found, API-only mode")
 		return
 	}
 

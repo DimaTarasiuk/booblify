@@ -3,7 +3,7 @@ package main
 import (
 	"context"
 	"errors"
-	"log"
+	"log/slog"
 	"net/http"
 	"os"
 	"os/signal"
@@ -13,6 +13,7 @@ import (
 	"chat.com/internal/config"
 	"chat.com/internal/handler"
 	"chat.com/internal/httpserver"
+	"chat.com/internal/logging"
 	"chat.com/internal/repository"
 	"chat.com/internal/service"
 	"chat.com/pkg/ws"
@@ -21,15 +22,15 @@ import (
 )
 
 func init() {
-	if err := godotenv.Load(); err != nil {
-		log.Print("No .env file found")
-	}
+	_ = godotenv.Load()
+	logging.Init()
 }
 
 func main() {
 	cfg, err := config.Load()
 	if err != nil {
-		log.Fatal(err)
+		slog.Error("invalid config", "err", err)
+		os.Exit(1)
 	}
 
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
@@ -37,11 +38,13 @@ func main() {
 
 	pool, err := pgxpool.New(context.Background(), cfg.DatabaseURL)
 	if err != nil {
-		log.Fatal("failed to connect to database")
+		slog.Error("failed to connect to database")
+		os.Exit(1)
 	}
 	defer pool.Close()
 	if err := pool.Ping(context.Background()); err != nil {
-		log.Fatal("failed to ping database")
+		slog.Error("failed to ping database")
+		os.Exit(1)
 	}
 
 	msgRepo := repository.NewMessageRepository(pool)
@@ -81,7 +84,7 @@ func main() {
 			c, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 			defer cancel()
 			if err := randomSvc.UpsertConnection(c, guestID); err != nil {
-				log.Printf("random upsert connection %s: %v", guestID, err)
+				slog.Error("random upsert connection", "guest", logging.MaskID(guestID), "err", err)
 			}
 			adminRT.NotifyRandomStats()
 		},
@@ -106,22 +109,22 @@ func main() {
 
 	serverErr := make(chan error, 1)
 	go func() {
-		log.Printf("Server listening on port %s", cfg.Port)
+		slog.Info("server listening", "port", cfg.Port)
 		serverErr <- srv.ListenAndServe()
 	}()
 
 	select {
 	case err := <-serverErr:
 		if !errors.Is(err, http.ErrServerClosed) {
-			log.Printf("server error: %v", err)
+			slog.Error("server error", "err", err)
 		}
 	case <-ctx.Done():
-		log.Print("Shutting down...")
+		slog.Info("shutting down")
 	}
 
 	shutdownCtx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
 	if err := srv.Shutdown(shutdownCtx); err != nil {
-		log.Printf("graceful shutdown failed: %v", err)
+		slog.Error("graceful shutdown failed", "err", err)
 	}
 }

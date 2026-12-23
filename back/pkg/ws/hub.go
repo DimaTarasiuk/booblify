@@ -3,7 +3,7 @@ package ws
 import (
 	"context"
 	"encoding/json"
-	"log"
+	"log/slog"
 	"net/http"
 	"slices"
 	"sort"
@@ -109,7 +109,7 @@ func sendHub[T any](ch chan T, value T, name string) {
 	select {
 	case ch <- value:
 	case <-time.After(hubSendTimeout):
-		log.Printf("ws hub: %s send timed out", name)
+		slog.Warn("ws hub send timed out", "op", name)
 	}
 }
 
@@ -147,7 +147,7 @@ func (h *Hub) snapshot() onlineSnapshot {
 	case snap := <-resp:
 		return snap
 	case <-time.After(hubSendTimeout):
-		log.Printf("ws hub: online snapshot timed out")
+		slog.Warn("ws hub online snapshot timed out")
 		return onlineSnapshot{}
 	}
 }
@@ -179,7 +179,7 @@ func (h *Hub) Run(ctx context.Context) {
 			wasOffline := h.online[client.userID] == 0
 			h.online[client.userID]++
 			h.names[client.userID] = client.username
-			log.Printf("Client registered (%s). Total clients: %d", client.username, len(h.clients))
+			slog.Info("client registered", "clients", len(h.clients))
 			if wasOffline {
 				h.fanoutPresence(client.username, true)
 			}
@@ -268,14 +268,14 @@ func (h *Hub) removeClient(client *Client) {
 
 	h.online[client.userID]--
 	if h.online[client.userID] > 0 {
-		log.Printf("Client unregistered (%s). Total clients: %d", client.username, len(h.clients))
+		slog.Info("client unregistered", "clients", len(h.clients))
 		return
 	}
 	delete(h.online, client.userID)
 	delete(h.presenceOnline, client.userID)
 	name := h.names[client.userID]
 	delete(h.names, client.userID)
-	log.Printf("Client unregistered (%s). Total clients: %d", client.username, len(h.clients))
+	slog.Info("client unregistered", "clients", len(h.clients))
 
 	h.fanoutPresence(name, false)
 	if h.onOffline != nil {
@@ -382,7 +382,7 @@ func (c *Client) writePump() {
 func (h *Hub) serve(w http.ResponseWriter, r *http.Request, conversationID, userID int64, username, platform, role string) {
 	conn, err := h.upgrader.Upgrade(w, r, nil)
 	if err != nil {
-		log.Printf("Upgrade failed: %v", err)
+		slog.Error("websocket upgrade failed", "err", err)
 		return
 	}
 

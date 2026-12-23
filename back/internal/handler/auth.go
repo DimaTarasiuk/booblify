@@ -3,6 +3,7 @@ package handler
 import (
 	"context"
 	"errors"
+	"log/slog"
 	"net/http"
 	"strings"
 	"time"
@@ -69,7 +70,7 @@ func (h *AuthHandler) Register(w http.ResponseWriter, r *http.Request) {
 		case errors.Is(err, service.ErrUsernameTaken):
 			writeError(w, http.StatusConflict, "username already taken")
 		default:
-			writeError(w, http.StatusInternalServerError, "internal server error")
+			writeInternal(w, r, err)
 		}
 		return
 	}
@@ -98,7 +99,7 @@ func (h *AuthHandler) Login(w http.ResponseWriter, r *http.Request) {
 		case errors.Is(err, service.ErrBanned):
 			writeError(w, http.StatusForbidden, "banned")
 		default:
-			writeError(w, http.StatusInternalServerError, "internal server error")
+			writeInternal(w, r, err)
 		}
 		return
 	}
@@ -119,13 +120,13 @@ func (h *AuthHandler) Me(w http.ResponseWriter, r *http.Request) {
 			writeError(w, http.StatusUnauthorized, "unauthorized")
 			return
 		}
-		writeError(w, http.StatusInternalServerError, "internal server error")
+		writeInternal(w, r, err)
 		return
 	}
 
 	token, err := jwtpkg.GenerateToken(me.ID, me.Username, me.Role, h.secret)
 	if err != nil {
-		writeError(w, http.StatusInternalServerError, "internal server error")
+		writeInternal(w, r, err)
 		return
 	}
 	writeJSON(w, http.StatusOK, authResponse{Token: token, User: me})
@@ -171,7 +172,7 @@ func (h *AuthHandler) UpdateProfile(w http.ResponseWriter, r *http.Request) {
 		case errors.Is(err, service.ErrInvalidProfile):
 			writeError(w, http.StatusBadRequest, "invalid profile")
 		default:
-			writeError(w, http.StatusInternalServerError, "internal server error")
+			writeInternal(w, r, err)
 		}
 		return
 	}
@@ -218,6 +219,7 @@ func (h *AuthHandler) authenticate(ctx context.Context, token string) (AuthUser,
 		case errors.Is(err, service.ErrNotFound):
 			return AuthUser{}, http.StatusUnauthorized, "unauthorized"
 		default:
+			slog.Error("internal server error", "err", err)
 			return AuthUser{}, http.StatusInternalServerError, "internal server error"
 		}
 	}

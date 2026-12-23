@@ -4,7 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
-	"log"
+	"log/slog"
 	"net/http"
 	"strings"
 	"time"
@@ -78,13 +78,13 @@ func (h *RandomHandler) Start(w http.ResponseWriter, r *http.Request) {
 			writeError(w, http.StatusBadRequest, "invalid prefs")
 			return
 		}
-		writeError(w, http.StatusInternalServerError, "internal server error")
+		writeInternal(w, r, err)
 		return
 	}
 
 	token, err := jwtpkg.GenerateGuestToken(guest.ID, h.secret)
 	if err != nil {
-		writeError(w, http.StatusInternalServerError, "internal server error")
+		writeInternal(w, r, err)
 		return
 	}
 	writeJSON(w, http.StatusCreated, randomStartResponse{
@@ -112,7 +112,7 @@ func (h *RandomHandler) Search(w http.ResponseWriter, r *http.Request) {
 			writeError(w, http.StatusUnauthorized, "unauthorized")
 			return
 		}
-		writeError(w, http.StatusInternalServerError, "internal server error")
+		writeInternal(w, r, err)
 		return
 	}
 	if match == nil {
@@ -129,7 +129,7 @@ func (h *RandomHandler) Search(w http.ResponseWriter, r *http.Request) {
 func (h *RandomHandler) Cancel(w http.ResponseWriter, r *http.Request) {
 	guestID, _ := GuestFromContext(r.Context())
 	if err := h.svc.Cancel(r.Context(), guestID); err != nil {
-		writeError(w, http.StatusInternalServerError, "internal server error")
+		writeInternal(w, r, err)
 		return
 	}
 	h.changed()
@@ -144,7 +144,7 @@ func (h *RandomHandler) Skip(w http.ResponseWriter, r *http.Request) {
 		h.notifyPeerLeft(sess)
 		h.changed()
 	case !errors.Is(err, service.ErrNoActiveSession):
-		writeError(w, http.StatusInternalServerError, "internal server error")
+		writeInternal(w, r, err)
 		return
 	}
 	writeJSON(w, http.StatusOK, map[string]string{"status": "ok"})
@@ -163,7 +163,7 @@ func (h *RandomHandler) Messages(w http.ResponseWriter, r *http.Request) {
 			writeError(w, http.StatusNotFound, "no active session")
 			return
 		}
-		writeError(w, http.StatusInternalServerError, "internal server error")
+		writeInternal(w, r, err)
 		return
 	}
 	writeJSON(w, http.StatusOK, randomHistoryResponse{Session: sess, Messages: messages})
@@ -196,7 +196,7 @@ func (h *RandomHandler) Send(w http.ResponseWriter, r *http.Request) {
 		case errors.Is(err, service.ErrNotFound):
 			writeError(w, http.StatusBadRequest, "reply target not found")
 		default:
-			writeError(w, http.StatusInternalServerError, "internal server error")
+			writeInternal(w, r, err)
 		}
 		return
 	}
@@ -221,7 +221,7 @@ func (h *RandomHandler) GuestGone(guestID string) {
 	defer cancel()
 
 	if err := h.svc.DeleteConnection(ctx, guestID); err != nil {
-		log.Printf("random delete connection %s: %v", guestID, err)
+		slog.Error("random delete connection", "guest", loggingMask(guestID), "err", err)
 	}
 
 	sess, err := h.svc.Leave(ctx, guestID)
@@ -229,7 +229,7 @@ func (h *RandomHandler) GuestGone(guestID string) {
 	case err == nil:
 		h.notifyPeerLeft(sess)
 	case !errors.Is(err, service.ErrNoActiveSession):
-		log.Printf("random leave %s: %v", guestID, err)
+		slog.Error("random leave", "guest", loggingMask(guestID), "err", err)
 	}
 	h.changed()
 }

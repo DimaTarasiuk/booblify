@@ -2,6 +2,7 @@ package service
 
 import (
 	"errors"
+	"log/slog"
 
 	"chat.com/internal/repository"
 )
@@ -23,6 +24,7 @@ func mapRepoErr(err error) error {
 	case errors.Is(err, repository.ErrUsernameTaken):
 		return ErrUsernameTaken
 	default:
+		slog.Error("unexpected repository error", "err", err)
 		return err
 	}
 }

@@ -1,7 +1,7 @@
 package ws
 
 import (
-	"log"
+	"log/slog"
 	"net/http"
 	"sync"
 	"time"
@@ -37,7 +37,7 @@ func NewRandomHub(checkOrigin func(r *http.Request) bool, grace time.Duration, o
 func (h *RandomHub) Serve(w http.ResponseWriter, r *http.Request, guestID string) {
 	conn, err := h.upgrader.Upgrade(w, r, nil)
 	if err != nil {
-		log.Printf("Random upgrade failed: %v", err)
+		slog.Error("random websocket upgrade failed", "err", err)
 		return
 	}
 

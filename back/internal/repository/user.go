@@ -3,7 +3,7 @@ package repository
 import (
 	"context"
 	"errors"
-	"log"
+	"log/slog"
 	"time"
 
 	"chat.com/internal/domain"
@@ -79,7 +79,7 @@ func (r *UserRepository) Create(ctx context.Context, username, passwordHash, gen
 		if errors.As(err, &pgErr) && pgErr.Code == "23505" {
 			return domain.User{}, ErrUsernameTaken
 		}
-		log.Printf("Failed to create user with err -> %v", err)
+		slog.Error("failed to create user", "err", err)
 		return domain.User{}, err
 	}
 	return u, nil

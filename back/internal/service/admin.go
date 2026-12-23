@@ -3,6 +3,7 @@ package service
 import (
 	"context"
 	"errors"
+	"log/slog"
 	"net/url"
 	"strings"
 	"sync"
@@ -57,6 +58,8 @@ func NewAdminService(
 	defer cancel()
 	if v, err := app.GetAppVersion(ctx); err == nil {
 		s.appVersion = v
+	} else if err != nil {
+		slog.Error("failed to load app version", "err", err)
 	}
 	return s
 }
